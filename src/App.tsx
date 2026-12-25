@@ -1,7 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { ArithmeticDrillApp } from './components/math/ArithmeticDrillApp';
+import { FractionsApp } from './components/math/FractionsApp';
+import {
+  ARITHMETIC_DRILL_CONFIGS,
+  SESSION_MATH_CONFIGS,
+} from './components/math/mathConfigs';
+import { SessionExerciseApp } from './components/math/SessionExerciseApp';
 import {
   APPS,
   CHANGELOG,
+  ChangelogEntry,
   PortalAppItem,
   PortalStorageState,
   SUBJECT_TABS,
@@ -17,11 +25,18 @@ import {
   showConfettiLayer,
 } from './utils/portalCore';
 
+const INTEGRATED_APP_IDS = new Set<string>([
+  'math_zlomky',
+  ...Object.keys(SESSION_MATH_CONFIGS),
+  ...Object.keys(ARITHMETIC_DRILL_CONFIGS),
+]);
+
 export default function App() {
   const [portalState, setPortalState] = useState<PortalStorageState>(() => loadPortalState());
   const [activeSubject, setActiveSubject] = useState<SubjectKey>('all');
-  const [changelogOpen, setChangelogOpen] = useState(false);
-  const [selectedApp, setSelectedApp] = useState<PortalAppItem | null>(null);
+  const [activeAppId, setActiveAppId] = useState<string | null>(null);
+  const [changelogEntries, setChangelogEntries] = useState<ChangelogEntry[] | null>(null);
+  const [unattachedApp, setUnattachedApp] = useState<PortalAppItem | null>(null);
   const [showFanfareBanner, setShowFanfareBanner] = useState(false);
 
   useEffect(() => {
@@ -31,8 +46,8 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setChangelogOpen(false);
-        setSelectedApp(null);
+        setChangelogEntries(null);
+        setUnattachedApp(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -47,9 +62,23 @@ export default function App() {
     });
   };
 
-  const handleRecordSample = (appId: string, isCorrect: boolean) => {
+  const handleRecordResult = useCallback((appId: string, isCorrect: boolean) => {
     const next = recordPortalResult(appId, isCorrect);
     setPortalState({ ...next });
+  }, []);
+
+  const handleOpenChangelog = useCallback((entries: ChangelogEntry[] = CHANGELOG) => {
+    setChangelogEntries(entries);
+  }, []);
+
+  const handleLaunchApp = (app: PortalAppItem) => {
+    if (INTEGRATED_APP_IDS.has(app.id)) {
+      setActiveAppId(app.id);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    } else {
+      setShowFanfareBanner(false);
+      setUnattachedApp(app);
+    }
   };
 
   const handleTestFanfare = () => {
@@ -63,149 +92,196 @@ export default function App() {
 
   const statsIds = activeSubject === 'all' ? null : filteredApps.map((a) => a.id);
   const stats = getSummaryStats(portalState, statsIds);
+  const modalOpen = Boolean(changelogEntries || unattachedApp);
+
+  const renderActiveApp = () => {
+    if (!activeAppId) return null;
+
+    if (activeAppId === 'math_zlomky') {
+      return (
+        <FractionsApp
+          onBack={() => setActiveAppId(null)}
+          onResult={handleRecordResult}
+          onOpenChangelog={handleOpenChangelog}
+        />
+      );
+    }
+
+    const drillConfig = ARITHMETIC_DRILL_CONFIGS[activeAppId];
+    if (drillConfig) {
+      return (
+        <ArithmeticDrillApp
+          config={drillConfig}
+          modalOpen={modalOpen}
+          onBack={() => setActiveAppId(null)}
+          onResult={handleRecordResult}
+          onOpenChangelog={handleOpenChangelog}
+        />
+      );
+    }
+
+    const sessionConfig = SESSION_MATH_CONFIGS[activeAppId];
+    if (sessionConfig) {
+      return (
+        <SessionExerciseApp
+          config={sessionConfig}
+          modalOpen={modalOpen}
+          onBack={() => setActiveAppId(null)}
+          onResult={handleRecordResult}
+          onOpenChangelog={handleOpenChangelog}
+        />
+      );
+    }
+
+    return null;
+  };
 
   return (
     <>
-      <header className="header-top">
-        <button
-          type="button"
-          className="brand"
-          onClick={() => setActiveSubject('all')}
-        >
-          📚 Školní Portál
-        </button>
-        <div className="header-controls">
-          <div className="scale-control" aria-label="Velikost písma">
-            <button type="button" onClick={() => changeScale(-5)}>
-              A-
+      {activeAppId ? (
+        renderActiveApp()
+      ) : (
+        <>
+          <header className="header-top">
+            <button
+              type="button"
+              className="brand"
+              onClick={() => setActiveSubject('all')}
+            >
+              📚 Školní Portál
             </button>
-            <span id="scaleValue">{portalState.scale} %</span>
-            <button type="button" onClick={() => changeScale(5)}>
-              A+
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <nav className="subject-nav" id="subjectNav" aria-label="Předměty">
-        {SUBJECT_TABS.map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            className={`subject-tab${activeSubject === tab.key ? ' active' : ''}`}
-            onClick={() => setActiveSubject(tab.key)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </nav>
-
-      <main className="container">
-        <h2 className="section-title" id="sectionTitle">
-          {TITLES[activeSubject] || 'Předmět'}
-        </h2>
-
-        <section className="apps-grid" id="appsGrid">
-          {filteredApps.length === 0 ? (
-            <div className="empty-state">
-              V sekci <strong>{TITLES[activeSubject]}</strong> zatím nejsou žádné přidané aplikace.
+            <div className="header-controls">
+              <div className="scale-control" aria-label="Velikost písma">
+                <button type="button" onClick={() => changeScale(-5)}>
+                  A-
+                </button>
+                <span id="scaleValue">{portalState.scale} %</span>
+                <button type="button" onClick={() => changeScale(5)}>
+                  A+
+                </button>
+              </div>
             </div>
-          ) : (
-            filteredApps.map((app) => (
-              <article className="app-card" key={app.id}>
-                <div className="app-card-header">
-                  <div>
-                    <div className="app-category">{TITLES[app.subject] || app.subject}</div>
-                    <strong>{app.title}</strong>
-                  </div>
-                  <span className="badge">{app.ready ? 'Dostupné' : 'Připravujeme'}</span>
-                </div>
-                <p>{app.desc}</p>
-                {app.ready ? (
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => {
-                      setShowFanfareBanner(false);
-                      setSelectedApp(app);
-                    }}
-                  >
-                    Spustit
-                  </button>
-                ) : (
-                  <button type="button" className="btn btn-secondary" disabled>
-                    Nedostupné
-                  </button>
-                )}
-              </article>
-            ))
-          )}
-        </section>
+          </header>
 
-        <section className="stats-wrapper">
-          <h2 className="section-title">Statistiky</h2>
-          <div className="stats-section">
-            <div className="stats-group">
-              <h3>Dnes</h3>
-              <div className="kpi-row">
-                <div className="kpi-card">
-                  <div className="kpi-label">Úspěšnost</div>
-                  <div className="kpi-value success" id="todayRate">
-                    {stats.today.rate} %
+          <nav className="subject-nav" id="subjectNav" aria-label="Předměty">
+            {SUBJECT_TABS.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                className={`subject-tab${activeSubject === tab.key ? ' active' : ''}`}
+                onClick={() => setActiveSubject(tab.key)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </nav>
+
+          <main className="container">
+            <h2 className="section-title" id="sectionTitle">
+              {TITLES[activeSubject] || 'Předmět'}
+            </h2>
+
+            <section className="apps-grid" id="appsGrid">
+              {filteredApps.length === 0 ? (
+                <div className="empty-state">
+                  V sekci <strong>{TITLES[activeSubject]}</strong> zatím nejsou žádné přidané
+                  aplikace.
+                </div>
+              ) : (
+                filteredApps.map((app) => (
+                  <article className="app-card" key={app.id}>
+                    <div className="app-card-header">
+                      <div>
+                        <div className="app-category">{TITLES[app.subject] || app.subject}</div>
+                        <strong>{app.title}</strong>
+                      </div>
+                      <span className="badge">{app.ready ? 'Dostupné' : 'Připravujeme'}</span>
+                    </div>
+                    <p>{app.desc}</p>
+                    {app.ready ? (
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => handleLaunchApp(app)}
+                      >
+                        Spustit
+                      </button>
+                    ) : (
+                      <button type="button" className="btn btn-secondary" disabled>
+                        Nedostupné
+                      </button>
+                    )}
+                  </article>
+                ))
+              )}
+            </section>
+
+            <section className="stats-wrapper">
+              <h2 className="section-title">Statistiky</h2>
+              <div className="stats-section">
+                <div className="stats-group">
+                  <h3>Dnes</h3>
+                  <div className="kpi-row">
+                    <div className="kpi-card">
+                      <div className="kpi-label">Úspěšnost</div>
+                      <div className="kpi-value success" id="todayRate">
+                        {stats.today.rate} %
+                      </div>
+                    </div>
+                    <div className="kpi-card">
+                      <div className="kpi-label">Úlohy / Chyby</div>
+                      <div className="kpi-value" id="todayCounts">
+                        {stats.today.ok + stats.today.err} / {stats.today.err}
+                      </div>
+                    </div>
                   </div>
                 </div>
-                <div className="kpi-card">
-                  <div className="kpi-label">Úlohy / Chyby</div>
-                  <div className="kpi-value" id="todayCounts">
-                    {stats.today.ok + stats.today.err} / {stats.today.err}
+
+                <div className="stats-group">
+                  <h3>Celkové</h3>
+                  <div className="kpi-row">
+                    <div className="kpi-card">
+                      <div className="kpi-label">Úspěšnost</div>
+                      <div className="kpi-value success" id="totalRate">
+                        {stats.total.rate} %
+                      </div>
+                    </div>
+                    <div className="kpi-card">
+                      <div className="kpi-label">Úlohy / Chyby</div>
+                      <div className="kpi-value" id="totalCounts">
+                        {stats.total.ok + stats.total.err} / {stats.total.err}
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
+            </section>
+          </main>
+
+          <footer className="footer">
+            <div>
+              <span id="appVersion">{CHANGELOG[0].version}</span> •{' '}
+              <a
+                href="#changelog"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleOpenChangelog(CHANGELOG);
+                }}
+              >
+                Changelog
+              </a>
             </div>
+            <div>© 2026</div>
+          </footer>
+        </>
+      )}
 
-            <div className="stats-group">
-              <h3>Celkové</h3>
-              <div className="kpi-row">
-                <div className="kpi-card">
-                  <div className="kpi-label">Úspěšnost</div>
-                  <div className="kpi-value success" id="totalRate">
-                    {stats.total.rate} %
-                  </div>
-                </div>
-                <div className="kpi-card">
-                  <div className="kpi-label">Úlohy / Chyby</div>
-                  <div className="kpi-value" id="totalCounts">
-                    {stats.total.ok + stats.total.err} / {stats.total.err}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer className="footer">
-        <div>
-          <span id="appVersion">{CHANGELOG[0].version}</span> •{' '}
-          <a
-            href="#changelog"
-            onClick={(e) => {
-              e.preventDefault();
-              setChangelogOpen(true);
-            }}
-          >
-            Changelog
-          </a>
-        </div>
-        <div>© 2026</div>
-      </footer>
-
-      {/* Changelog Modal */}
+      {/* Shared Changelog Modal */}
       <div
-        className={`modal-backdrop${changelogOpen ? ' open' : ''}`}
+        className={`modal-backdrop${changelogEntries ? ' open' : ''}`}
         id="changelogModal"
         onClick={(e) => {
-          if (e.target === e.currentTarget) setChangelogOpen(false);
+          if (e.target === e.currentTarget) setChangelogEntries(null);
         }}
       >
         <div className="modal" role="dialog" aria-modal="true" aria-labelledby="changelogHeading">
@@ -214,14 +290,14 @@ export default function App() {
             <button
               type="button"
               className="modal-close"
-              onClick={() => setChangelogOpen(false)}
+              onClick={() => setChangelogEntries(null)}
               aria-label="Zavřít"
             >
               &times;
             </button>
           </div>
           <div id="changelogList">
-            {CHANGELOG.map((item) => (
+            {(changelogEntries ?? []).map((item) => (
               <div className="changelog-item" key={item.version}>
                 <strong>{item.version}</strong>{' '}
                 <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
@@ -238,22 +314,22 @@ export default function App() {
         </div>
       </div>
 
-      {/* Preview dialog for unattached sub-app HTML files */}
+      {/* Preview dialog for unattached non-Matematika sub-app HTML files */}
       <div
-        className={`modal-backdrop${selectedApp ? ' open' : ''}`}
+        className={`modal-backdrop${unattachedApp ? ' open' : ''}`}
         id="appPreviewModal"
         onClick={(e) => {
-          if (e.target === e.currentTarget) setSelectedApp(null);
+          if (e.target === e.currentTarget) setUnattachedApp(null);
         }}
       >
-        {selectedApp && (
+        {unattachedApp && (
           <div className="modal" role="dialog" aria-modal="true" aria-labelledby="appPreviewHeading">
             <div className="modal-header">
-              <h3 id="appPreviewHeading">{selectedApp.title}</h3>
+              <h3 id="appPreviewHeading">{unattachedApp.title}</h3>
               <button
                 type="button"
                 className="modal-close"
-                onClick={() => setSelectedApp(null)}
+                onClick={() => setUnattachedApp(null)}
                 aria-label="Zavřít"
               >
                 &times;
@@ -261,10 +337,10 @@ export default function App() {
             </div>
 
             <p className="preview-note">
-              Tento soubor podaplikace zatím nebyl přiložen, takže tady běží jen hlavní rozcestník.
-              Pošli prosím jeho HTML/JS a hned ho napojím.
+              Tento soubor podaplikace zatím nebyl přiložen. Pošli prosím jeho HTML/JS a hned ho
+              napojím.
             </p>
-            <div className="preview-path">{selectedApp.url}</div>
+            <div className="preview-path">{unattachedApp.url}</div>
 
             {showFanfareBanner && (
               <div className="fanfare-banner" role="status" aria-live="polite">
@@ -285,14 +361,14 @@ export default function App() {
               <button
                 type="button"
                 className="btn btn-secondary"
-                onClick={() => handleRecordSample(selectedApp.id, true)}
+                onClick={() => handleRecordResult(unattachedApp.id, true)}
               >
                 +1 správně
               </button>
               <button
                 type="button"
                 className="btn btn-secondary"
-                onClick={() => handleRecordSample(selectedApp.id, false)}
+                onClick={() => handleRecordResult(unattachedApp.id, false)}
               >
                 +1 chyba
               </button>
