@@ -1,0 +1,339 @@
+export interface ChangelogEntry {
+  version: string;
+  date: string;
+  changes: string[];
+}
+
+export interface PortalAppItem {
+  id: string;
+  subject: Exclude<SubjectKey, 'all'>;
+  title: string;
+  desc: string;
+  url: string;
+  ready: boolean;
+}
+
+export type SubjectKey = 'all' | 'matematika' | 'cestina' | 'anglictina' | 'prvouka';
+
+interface DailyBucket {
+  ok: number;
+  err: number;
+}
+
+interface AppStats {
+  total: DailyBucket;
+  daily: Record<string, DailyBucket>;
+}
+
+export interface PortalStorageState {
+  scale: number;
+  profile: string;
+  stats: Record<string, Record<string, AppStats>>;
+}
+
+export interface SummaryStats {
+  today: { ok: number; err: number; rate: number };
+  total: { ok: number; err: number; rate: number };
+}
+
+export const STORAGE_KEY = 'skolni_portal_data_v1';
+
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.0.12',
+    date: '2026-12-24',
+    changes: [
+      'Přidány nové aplikace ze sekce Matematika (Zaokrouhlování čísel, Jednotky a převody, Porovnávání zlomků, Obsah a obvod, Mocniny a odmocniny).',
+      'Z hlavní stránky odstraněny nepřipravené (neexistující) aplikace.',
+    ],
+  },
+  {
+    version: 'v1.0.11',
+    date: '2026-12-24',
+    changes: [
+      'Na hlavní stránce přidán čistě textový popisek kategorie (varianta 2) nad názvem každé aplikace.',
+    ],
+  },
+  {
+    version: 'v1.0.10',
+    date: '2026-12-24',
+    changes: [
+      'Přidána aplikace Okresní města (duplikát aplikace Kraje ČR pro okresy ČR) v sekci Prvouka.',
+    ],
+  },
+  {
+    version: 'v1.0.9',
+    date: '2026-12-24',
+    changes: [
+      'Aktivována aplikace Kraje ČR (Přiřazování krajských měst) v sekci Prvouka.',
+    ],
+  },
+  {
+    version: 'v1.0.8',
+    date: '2026-12-23',
+    changes: [
+      'Na hlavní stránce nahrazena aplikace Násobilka novou aplikací Násobení a dělení (duplikát Sčítání a odčítání s operacemi × a ÷).',
+    ],
+  },
+  {
+    version: 'v1.0.7',
+    date: '2026-12-23',
+    changes: [
+      'Aplikace Sčítání a odčítání upravena: výběr maximálního výsledku (50, 100, 200, Bez omezení), odstraněny volby operací a čísla 1, 2, 3.',
+    ],
+  },
+  {
+    version: 'v1.0.6',
+    date: '2026-12-23',
+    changes: [
+      'Do sekce Matematika přidána aplikace Sčítání (sčítání a odčítání bez numerické klávesnice).',
+    ],
+  },
+  {
+    version: 'v1.0.5',
+    date: '2026-12-22',
+    changes: [
+      'Opraveno zobrazení aktuální verze v patičce hlavní stránky (v1.0.5) a přidán cache-busting parametr u core.js.',
+      'U karty Násobilka aktualizován popis na rozsah 1–10.',
+    ],
+  },
+  {
+    version: 'v1.0.4',
+    date: '2026-12-22',
+    changes: [
+      'Do sekce Matematika na hlavní stránce přidána aplikace Násobilka.',
+    ],
+  },
+  {
+    version: 'v1.0.3',
+    date: '2026-12-22',
+    changes: [
+      'Fanfára v core.js rozšířena na delší a intenzivnější verzi (akordy, oktávy, filtr a dozvuk).',
+    ],
+  },
+  {
+    version: 'v1.0.2',
+    date: '2026-12-22',
+    changes: [
+      'Sdílená fanfára (PortalCore.playFanfare / celebratePerfect) přesunuta do core.js pro všechny aplikace.',
+    ],
+  },
+  {
+    version: 'v1.0.1',
+    date: '2026-12-22',
+    changes: [
+      'Z hlavní stránky odstraněn indikátor „👤 Žák“ v horní liště.',
+    ],
+  },
+  {
+    version: 'v1.0.0',
+    date: '2026-12-21',
+    changes: [
+      'Základní rozcestník rozdělený do modulů (HTML / CSS / JS).',
+      'Dvouřádková navigace s předměty přes celou šířku.',
+      'Ovládání velikosti 80 %–120 % s ukládáním do prohlížeče.',
+      'Sdílené statistiky (Dnes a Celkové) pro všechny podaplikace.',
+    ],
+  },
+];
+
+export const APPS: PortalAppItem[] = [
+  { id: 'math_zlomky', subject: 'matematika', title: '🍕 Zlomky', desc: 'Sčítání, odčítání a krácení zlomků.', url: 'apps/matematika/zlomky.html', ready: true },
+  { id: 'math_porovnani_zlomku', subject: 'matematika', title: '⚖️ Porovnávání zlomků', desc: 'Znaménka <, >, = a převod na desetinná čísla.', url: 'apps/matematika/porovnavani-zlomku.html', ready: true },
+  { id: 'math_nasobeni_deleni', subject: 'matematika', title: '✖️ Násobení a dělení', desc: 'Násobení a dělení s rychlým ověřením.', url: 'apps/matematika/nasobeni-deleni.html', ready: true },
+  { id: 'math_scitani', subject: 'matematika', title: '➕ Sčítání a odčítání', desc: 'Sčítání a odčítání s rychlým ověřením.', url: 'apps/matematika/scitani.html', ready: true },
+  { id: 'math_zaokrouhlovani', subject: 'matematika', title: '🔢 Zaokrouhlování čísel', desc: 'Desítky, stovky, tisíce a desetinná místa.', url: 'apps/matematika/zaokrouhlovani.html', ready: true },
+  { id: 'math_prevody', subject: 'matematika', title: '📏 Jednotky a převody', desc: 'Délka, hmotnost a čas s ověřením přes Enter.', url: 'apps/matematika/prevody-jednotek.html', ready: true },
+  { id: 'math_obsah_obvod', subject: 'matematika', title: '📐 Obsah a obvod', desc: 'Čtverec a obdélník s rychlým výpočtem.', url: 'apps/matematika/obsah-obvod.html', ready: true },
+  { id: 'math_mocniny', subject: 'matematika', title: '²√ Mocniny a odmocniny', desc: 'Druhé a třetí mocniny a malé odmocniny.', url: 'apps/matematika/mocniny-odmocniny.html', ready: true },
+  { id: 'cz_vyjmenovana', subject: 'cestina', title: '📖 Vyjmenovaná slova', desc: 'Procvičování po všech souhláskách.', url: 'apps/cestina/vyjmenovana-slova.html', ready: true },
+  { id: 'prv_map', subject: 'prvouka', title: '🗺️ Kraje ČR', desc: 'Přiřazování krajských měst.', url: 'apps/prvouka/kraje.html', ready: true },
+  { id: 'prv_districts', subject: 'prvouka', title: '🏙️ Okresní města', desc: 'Přiřazování okresních měst.', url: 'apps/prvouka/okresy.html', ready: true },
+];
+
+export const SUBJECT_TABS: { key: SubjectKey; label: string }[] = [
+  { key: 'all', label: 'Vše' },
+  { key: 'matematika', label: 'Matematika' },
+  { key: 'cestina', label: 'Český jazyk' },
+  { key: 'anglictina', label: 'Angličtina' },
+  { key: 'prvouka', label: 'Prvouka' },
+];
+
+export const TITLES: Record<SubjectKey, string> = {
+  all: 'Všechny předměty',
+  matematika: 'Matematika',
+  cestina: 'Český jazyk',
+  anglictina: 'Angličtina',
+  prvouka: 'Prvouka',
+};
+
+const getTodayKey = () => new Date().toISOString().slice(0, 10);
+
+export const loadPortalState = (): PortalStorageState => {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PortalStorageState>;
+      return {
+        scale: typeof parsed.scale === 'number' ? parsed.scale : 100,
+        profile: typeof parsed.profile === 'string' ? parsed.profile : 'Žák',
+        stats: parsed.stats && typeof parsed.stats === 'object' ? parsed.stats : {},
+      };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return { scale: 100, profile: 'Žák', stats: {} };
+};
+
+export const savePortalState = (state: PortalStorageState) => {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // ignore storage errors
+  }
+};
+
+export const clampScale = (scale: number) => Math.max(80, Math.min(120, scale));
+
+export const applyDocumentScale = (scale: number) => {
+  const clamped = clampScale(scale);
+  document.documentElement.style.fontSize = `${(16 * clamped) / 100}px`;
+  return clamped;
+};
+
+export const recordPortalResult = (appId: string, isCorrect: boolean) => {
+  const state = loadPortalState();
+  const user = state.profile || 'Žák';
+  const today = getTodayKey();
+
+  if (!state.stats[user]) state.stats[user] = {};
+  if (!state.stats[user][appId]) {
+    state.stats[user][appId] = { total: { ok: 0, err: 0 }, daily: {} };
+  }
+  if (!state.stats[user][appId].daily[today]) {
+    state.stats[user][appId].daily[today] = { ok: 0, err: 0 };
+  }
+
+  const field = isCorrect ? 'ok' : 'err';
+  state.stats[user][appId].total[field] += 1;
+  state.stats[user][appId].daily[today][field] += 1;
+  savePortalState(state);
+  return state;
+};
+
+export const getSummaryStats = (
+  state: PortalStorageState,
+  appIds: string[] | null = null
+): SummaryStats => {
+  const userStats = state.stats[state.profile || 'Žák'] || {};
+  const today = getTodayKey();
+  const res: SummaryStats = {
+    today: { ok: 0, err: 0, rate: 0 },
+    total: { ok: 0, err: 0, rate: 0 },
+  };
+
+  const keys = appIds || Object.keys(userStats);
+  keys.forEach((id) => {
+    const s = userStats[id];
+    if (!s) return;
+    res.total.ok += s.total.ok;
+    res.total.err += s.total.err;
+    if (s.daily[today]) {
+      res.today.ok += s.daily[today].ok;
+      res.today.err += s.daily[today].err;
+    }
+  });
+
+  const tSum = res.today.ok + res.today.err;
+  const allSum = res.total.ok + res.total.err;
+  res.today.rate = tSum ? Math.round((res.today.ok / tSum) * 100) : 0;
+  res.total.rate = allSum ? Math.round((res.total.ok / allSum) * 100) : 0;
+  return res;
+};
+
+let sharedAudioCtx: AudioContext | null = null;
+
+export const playFanfare = () => {
+  const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return;
+  try {
+    if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+      sharedAudioCtx = new AudioCtx();
+    }
+    if (sharedAudioCtx.state === 'suspended') {
+      sharedAudioCtx.resume().catch(() => {});
+    }
+    const ctx = sharedAudioCtx;
+    const now = ctx.currentTime;
+
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.85, now);
+    master.connect(ctx.destination);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1400, now);
+    filter.frequency.exponentialRampToValueAtTime(4800, now + 0.75);
+    filter.frequency.exponentialRampToValueAtTime(2200, now + 2.3);
+    filter.connect(master);
+
+    const notes: { freq: number; start: number; dur: number; gain: number; type: OscillatorType }[] = [
+      { freq: 523.25, start: 0.0, dur: 0.2, gain: 0.16, type: 'sawtooth' },
+      { freq: 261.63, start: 0.0, dur: 0.22, gain: 0.14, type: 'triangle' },
+      { freq: 659.25, start: 0.16, dur: 0.2, gain: 0.16, type: 'sawtooth' },
+      { freq: 783.99, start: 0.32, dur: 0.24, gain: 0.18, type: 'sawtooth' },
+      { freq: 523.25, start: 0.52, dur: 0.46, gain: 0.15, type: 'triangle' },
+      { freq: 783.99, start: 0.52, dur: 0.46, gain: 0.12, type: 'sawtooth' },
+      { freq: 1046.5, start: 0.52, dur: 0.48, gain: 0.18, type: 'sawtooth' },
+      { freq: 783.99, start: 0.96, dur: 0.14, gain: 0.14, type: 'triangle' },
+      { freq: 880.0, start: 1.09, dur: 0.14, gain: 0.15, type: 'triangle' },
+      { freq: 987.77, start: 1.22, dur: 0.16, gain: 0.16, type: 'sawtooth' },
+      { freq: 130.81, start: 1.38, dur: 0.95, gain: 0.22, type: 'triangle' },
+      { freq: 523.25, start: 1.38, dur: 0.95, gain: 0.16, type: 'triangle' },
+      { freq: 1046.5, start: 1.38, dur: 0.98, gain: 0.2, type: 'sawtooth' },
+      { freq: 1318.51, start: 1.44, dur: 0.92, gain: 0.14, type: 'sawtooth' },
+      { freq: 1567.98, start: 1.5, dur: 0.88, gain: 0.13, type: 'triangle' },
+    ];
+
+    notes.forEach((n) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = n.type;
+      osc.frequency.setValueAtTime(n.freq, now + n.start);
+      g.gain.setValueAtTime(0.0001, now + n.start);
+      g.gain.exponentialRampToValueAtTime(n.gain, now + n.start + 0.025);
+      g.gain.setValueAtTime(n.gain * 0.92, now + n.start + Math.max(0.03, n.dur * 0.55));
+      g.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+      osc.connect(g);
+      g.connect(filter);
+      osc.start(now + n.start);
+      osc.stop(now + n.start + n.dur + 0.05);
+    });
+  } catch {
+    // ignore audio errors
+  }
+};
+
+export const showConfettiLayer = () => {
+  try {
+    const colors = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'];
+    const layer = document.createElement('div');
+    layer.className = 'confetti-layer';
+    for (let i = 0; i < 48; i += 1) {
+      const piece = document.createElement('span');
+      piece.className = 'confetti-piece';
+      piece.style.left = `${Math.random() * 100}%`;
+      piece.style.background = colors[i % colors.length];
+      piece.style.setProperty('--dur', `${1.9 + Math.random() * 1.4}s`);
+      piece.style.setProperty('--delay', `${Math.random() * 0.45}s`);
+      piece.style.setProperty('--drift', `${(Math.random() - 0.5) * 240}px`);
+      piece.style.setProperty('--rot', `${(Math.random() > 0.5 ? 1 : -1) * (540 + Math.random() * 540)}deg`);
+      layer.appendChild(piece);
+    }
+    document.body.appendChild(layer);
+    window.setTimeout(() => layer.remove(), 3800);
+  } catch {
+    // ignore DOM errors
+  }
+};
