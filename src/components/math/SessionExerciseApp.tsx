@@ -7,6 +7,15 @@ interface SessionExerciseAppProps {
   modalOpen: boolean;
   onBack: () => void;
   onResult: (appId: string, isCorrect: boolean) => void;
+  onMistake?: (entry: {
+    appId: string;
+    subtitle?: string;
+    prompt: string;
+    answer: string;
+    explain?: string;
+    options?: string[];
+    compareMode?: 'number' | 'text-ci' | 'choice';
+  }) => void;
   onOpenChangelog: (entries: ChangelogEntry[]) => void;
 }
 
@@ -24,6 +33,7 @@ export function SessionExerciseApp({
   modalOpen,
   onBack,
   onResult,
+  onMistake,
   onOpenChangelog,
 }: SessionExerciseAppProps) {
   const [mode, setMode] = useState(config.modes[0].value);
@@ -85,6 +95,10 @@ export function SessionExerciseApp({
       let isCorrect = false;
       if (usesChoices) {
         isCorrect = raw === currentItem.answer;
+      } else if (currentItem.compareMode === 'text-ci') {
+        isCorrect =
+          raw.trim().replace(/\s+/g, '').toUpperCase() ===
+          currentItem.answer.trim().replace(/\s+/g, '').toUpperCase();
       } else {
         const nUser = Number(normalizeNum(raw));
         const nAns = Number(normalizeNum(currentItem.answer));
@@ -96,6 +110,17 @@ export function SessionExerciseApp({
       checkedAtRef.current = Date.now();
       setResults((prev) => [...prev, { item: currentItem, chosen: raw, isCorrect }]);
       onResult(config.appId, isCorrect);
+      if (!isCorrect && onMistake) {
+        onMistake({
+          appId: config.appId,
+          subtitle: currentItem.subtitle,
+          prompt: currentItem.prompt,
+          answer: currentItem.answer,
+          explain: currentItem.explain,
+          options: currentItem.options,
+          compareMode: usesChoices ? 'choice' : currentItem.compareMode || 'number',
+        });
+      }
       setFeedback({
         ok: isCorrect,
         text: isCorrect
@@ -103,7 +128,7 @@ export function SessionExerciseApp({
           : `Chyba. Správná odpověď je „${currentItem.answer}“. ${currentItem.explain || ''}`,
       });
     },
-    [stage, currentItem, inputValue, usesChoices, onResult, config.appId]
+    [stage, currentItem, inputValue, usesChoices, onResult, onMistake, config.appId]
   );
 
   const handlePrimary = useCallback(() => {
@@ -250,7 +275,7 @@ export function SessionExerciseApp({
                     value={inputValue}
                     onChange={(e) => setInputValue(e.target.value)}
                     disabled={stage === 'checked'}
-                    placeholder={config.placeholder}
+                    placeholder={currentItem.placeholder || config.placeholder}
                     autoComplete="off"
                   />
                 </div>

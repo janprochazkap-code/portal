@@ -12,6 +12,7 @@ export interface GeneratedSessionItem {
   explain: string;
   options?: string[];
   placeholder?: string;
+  compareMode?: 'number' | 'text-ci';
 }
 
 export interface SessionExerciseConfig {
@@ -62,6 +63,34 @@ const UNITS: Record<'length' | 'mass' | 'time', { u: string; f: number }[]> = {
     { u: 'min', f: 60 },
     { u: 'h', f: 3600 },
   ],
+};
+
+const ROMAN_PAIRS: [number, string][] = [
+  [1000, 'M'],
+  [900, 'CM'],
+  [500, 'D'],
+  [400, 'CD'],
+  [100, 'C'],
+  [90, 'XC'],
+  [50, 'L'],
+  [40, 'XL'],
+  [10, 'X'],
+  [9, 'IX'],
+  [5, 'V'],
+  [4, 'IV'],
+  [1, 'I'],
+];
+
+export const toRoman = (num: number): string => {
+  let rem = num;
+  let out = '';
+  for (const [val, sym] of ROMAN_PAIRS) {
+    while (rem >= val) {
+      out += sym;
+      rem -= val;
+    }
+  }
+  return out;
 };
 
 export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
@@ -145,7 +174,8 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
         };
       }
       const a = randInt(2, 12);
-      const b = randInt(2, 12);
+      let b = randInt(2, 12);
+      while (b === a) b = randInt(2, 12);
       const isArea = randInt(0, 1) === 0;
       const ans = isArea ? a * b : 2 * (a + b);
       return {
@@ -235,13 +265,49 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
       const cat =
         mode === 'all' ? cats[randInt(0, cats.length - 1)] : (mode as 'length' | 'mass' | 'time');
       const list = UNITS[cat];
-      const iA = randInt(0, list.length - 1);
-      let iB = randInt(0, list.length - 1);
-      if (iB === iA) iB = (iA + 1) % list.length;
-      const a = list[iA];
-      const b = list[iB];
-      const val = cat === 'time' ? randInt(1, 12) * (a.f < b.f ? 5 : 1) : randInt(1, 50);
-      const ans = Number(((val * a.f) / b.f).toFixed(4));
+      let a = list[0];
+      let b = list[1];
+      let val = 1;
+
+      if (cat === 'time') {
+        const iA = randInt(0, list.length - 1);
+        let iB = randInt(0, list.length - 1);
+        while (iB === iA) iB = randInt(0, list.length - 1);
+        a = list[iA];
+        b = list[iB];
+        if (a.f < b.f) {
+          // Exact integer conversion when going from smaller to larger time unit
+          const ratio = b.f / a.f;
+          val = randInt(1, 10) * ratio;
+        } else {
+          val = randInt(1, 12);
+        }
+      } else {
+        // Pick pairs with ratio <= 1000 so results are clean school-level decimals (never 0)
+        let iA = 0;
+        let iB = 0;
+        do {
+          iA = randInt(0, list.length - 1);
+          iB = randInt(0, list.length - 1);
+        } while (
+          iA === iB ||
+          Math.max(list[iA].f / list[iB].f, list[iB].f / list[iA].f) > 1000
+        );
+        a = list[iA];
+        b = list[iB];
+        if (a.f < b.f) {
+          const ratio = b.f / a.f;
+          // At most 3 clean decimal places (and strictly > 0)
+          const minStep = ratio >= 1000 ? 10 : 1;
+          const mult = randInt(1, 50) * minStep;
+          val = mult;
+        } else {
+          val = randInt(1, 50);
+        }
+      }
+
+      const exact = (val * a.f) / b.f;
+      const ans = Number(exact.toFixed(6));
       const formatted = String(ans).replace('.', ',');
       return {
         subtitle: 'Převeď jednotku:',
@@ -279,7 +345,7 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
       const modes = ['10', '100', '1000', 'dec1'];
       const m = mode === 'all' ? modes[randInt(0, modes.length - 1)] : mode;
       if (m === 'dec1') {
-        const n = Number((randInt(10, 999) / 100 + randInt(0, 9) * 0.001).toFixed(2));
+        const n = randInt(10, 999) / 100;
         const ans = Math.round(n * 10) / 10;
         const formatted = String(ans).replace('.', ',');
         return {
@@ -298,6 +364,241 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
         prompt: String(n),
         answer: String(ans),
         explain: `Na ${label} je to ${ans}.`,
+      };
+    },
+  },
+
+  math_poradi_operaci: {
+    appId: 'math_poradi_operaci',
+    title: '🧮 Pořadí operací',
+    modes: [
+      { value: 'all', label: 'Vše' },
+      { value: 'no-paren', label: 'Bez závorek' },
+      { value: 'paren', label: 'Se závorkami' },
+    ],
+    lengths: [10, 20],
+    kbTip: 'Enter = ověřit / další úloha.',
+    placeholder: 'Výsledek',
+    changelog: [
+      {
+        version: 'v1.0.0',
+        date: '2026-12-25',
+        changes: [
+          'Nová aplikace Pořadí operací (závorky, násobení, dělení, sčítání a odčítání).',
+          'Vysvětlení postupu krok za krokem po každé odpovědi.',
+        ],
+      },
+    ],
+    generateItem: (mode) => {
+      const useParen = mode === 'paren' || (mode === 'all' && randInt(0, 1) === 1);
+      if (useParen) {
+        const type = randInt(0, 2);
+        if (type === 0) {
+          // (a + b) * c
+          const a = randInt(2, 12);
+          const b = randInt(2, 12);
+          const c = randInt(2, 9);
+          const sum = a + b;
+          const ans = sum * c;
+          return {
+            subtitle: 'Vypočítej (nejdřív závorka):',
+            prompt: `(${a} + ${b}) × ${c} = ?`,
+            answer: String(ans),
+            explain: `Nejdřív závorka: ${a} + ${b} = ${sum}, pak ${sum} × ${c} = ${ans}.`,
+          };
+        }
+        if (type === 1) {
+          // (a - b) ÷ c with exact integer quotient
+          const c = randInt(2, 9);
+          const q = randInt(2, 12);
+          const diff = c * q;
+          const b = randInt(2, 15);
+          const a = diff + b;
+          return {
+            subtitle: 'Vypočítej (nejdřív závorka):',
+            prompt: `(${a} − ${b}) ÷ ${c} = ?`,
+            answer: String(q),
+            explain: `Nejdřív závorka: ${a} − ${b} = ${diff}, pak ${diff} ÷ ${c} = ${q}.`,
+          };
+        }
+        // a × (b − c)
+        const a = randInt(2, 9);
+        const c = randInt(2, 10);
+        const diff = randInt(1, 10);
+        const b = c + diff;
+        const ans = a * diff;
+        return {
+          subtitle: 'Vypočítej (nejdřív závorka):',
+          prompt: `${a} × (${b} − ${c}) = ?`,
+          answer: String(ans),
+          explain: `Nejdřív závorka: ${b} − ${c} = ${diff}, pak ${a} × ${diff} = ${ans}.`,
+        };
+      }
+
+      const type = randInt(0, 3);
+      if (type === 0) {
+        // a + b × c
+        const a = randInt(2, 25);
+        const b = randInt(2, 10);
+        const c = randInt(2, 10);
+        const prod = b * c;
+        const ans = a + prod;
+        return {
+          subtitle: 'Pozor na přednost násobení:',
+          prompt: `${a} + ${b} × ${c} = ?`,
+          answer: String(ans),
+          explain: `Nejdřív násobení: ${b} × ${c} = ${prod}, pak ${a} + ${prod} = ${ans}.`,
+        };
+      }
+      if (type === 1) {
+        // a − b × c >= 0
+        const b = randInt(2, 9);
+        const c = randInt(2, 9);
+        const prod = b * c;
+        const ans = randInt(1, 25);
+        const a = prod + ans;
+        return {
+          subtitle: 'Pozor na přednost násobení:',
+          prompt: `${a} − ${b} × ${c} = ?`,
+          answer: String(ans),
+          explain: `Nejdřív násobení: ${b} × ${c} = ${prod}, pak ${a} − ${prod} = ${ans}.`,
+        };
+      }
+      if (type === 2) {
+        // a + b ÷ c
+        const c = randInt(2, 9);
+        const q = randInt(2, 10);
+        const b = c * q;
+        const a = randInt(2, 25);
+        const ans = a + q;
+        return {
+          subtitle: 'Pozor na přednost dělení:',
+          prompt: `${a} + ${b} ÷ ${c} = ?`,
+          answer: String(ans),
+          explain: `Nejdřív dělení: ${b} ÷ ${c} = ${q}, pak ${a} + ${q} = ${ans}.`,
+        };
+      }
+      // a − b + c >= 0 (left-to-right trap!)
+      const b = randInt(3, 18);
+      const a = b + randInt(1, 25);
+      const c = randInt(2, 15);
+      const step = a - b;
+      const ans = step + c;
+      return {
+        subtitle: 'Počítej zleva doprava:',
+        prompt: `${a} − ${b} + ${c} = ?`,
+        answer: String(ans),
+        explain: `Zleva doprava: ${a} − ${b} = ${step}, pak ${step} + ${c} = ${ans}.`,
+      };
+    },
+  },
+
+  math_rimske: {
+    appId: 'math_rimske',
+    title: '🏛️ Římské číslice',
+    modes: [
+      { value: 'all', label: 'Vše' },
+      { value: 'to-arabic', label: 'Římské → číslo' },
+      { value: 'to-roman', label: 'Číslo → římské' },
+    ],
+    lengths: [10, 20],
+    kbTip: 'Enter = ověřit / další úloha. Velká i malá písmena se uznávají.',
+    placeholder: 'Odpověď',
+    changelog: [
+      {
+        version: 'v1.0.0',
+        date: '2026-12-25',
+        changes: [
+          'Nová aplikace Římské číslice (převody tam i zpět v rozsahu 1–100 a vybrané letopočty).',
+        ],
+      },
+    ],
+    generateItem: (mode) => {
+      const toArabic = mode === 'to-arabic' || (mode === 'all' && randInt(0, 1) === 1);
+      // 70% numbers 1–99, 30% classic years/hundreds (100–2026)
+      const isBig = randInt(1, 10) > 7;
+      const n = isBig
+        ? [100, 150, 200, 250, 400, 500, 750, 900, 1000, 1348, 1415, 1620, 1918, 1989, 2000, 2024, 2026][randInt(0, 16)]
+        : randInt(1, 99);
+      const rom = toRoman(n);
+      if (toArabic) {
+        return {
+          subtitle: 'Převeď římské číslo na arabské:',
+          prompt: rom,
+          answer: String(n),
+          explain: `${rom} = ${n}.`,
+          compareMode: 'number',
+        };
+      }
+      return {
+        subtitle: 'Zapiš římskými číslicemi:',
+        prompt: String(n),
+        answer: rom,
+        explain: `${n} = ${rom}.`,
+        placeholder: 'např. XIV',
+        compareMode: 'text-ci',
+      };
+    },
+  },
+
+  math_procenta: {
+    appId: 'math_procenta',
+    title: '💯 Procenta a zlomky',
+    modes: [
+      { value: 'all', label: 'Vše' },
+      { value: 'pct-of-num', label: 'Procento z čísla' },
+      { value: 'frac-to-pct', label: 'Zlomek → %' },
+    ],
+    lengths: [10, 20],
+    kbTip: 'Enter = ověřit / další úloha. Piš pouze číslo bez znaku %.',
+    placeholder: 'Číslo',
+    changelog: [
+      {
+        version: 'v1.0.0',
+        date: '2026-12-25',
+        changes: [
+          'Nová aplikace Procenta a zlomky (procento z čísla a převody zlomků na procenta).',
+        ],
+      },
+    ],
+    generateItem: (mode) => {
+      const isFrac = mode === 'frac-to-pct' || (mode === 'all' && randInt(0, 1) === 1);
+      if (isFrac) {
+        const pairs: [number, number, number][] = [
+          [1, 2, 50],
+          [1, 4, 25],
+          [3, 4, 75],
+          [1, 5, 20],
+          [2, 5, 40],
+          [3, 5, 60],
+          [4, 5, 80],
+          [1, 10, 10],
+          [3, 10, 30],
+          [7, 10, 70],
+          [9, 10, 90],
+          [1, 20, 5],
+          [3, 20, 15],
+          [1, 25, 4],
+          [3, 25, 12],
+        ];
+        const [n, d, pct] = pairs[randInt(0, pairs.length - 1)];
+        return {
+          subtitle: 'Kolik procent je tento zlomek? (napiš číslo bez %)',
+          prompt: `${n} / ${d} = ? %`,
+          answer: String(pct),
+          explain: `${n}/${d} = ${pct} %.`,
+        };
+      }
+      const pctChoices = [10, 20, 25, 50, 75, 100];
+      const pct = pctChoices[randInt(0, pctChoices.length - 1)];
+      const step = pct === 25 || pct === 75 ? 4 : pct === 50 ? 2 : pct === 20 ? 5 : 10;
+      const base = randInt(1, 20) * step;
+      const ans = (base * pct) / 100;
+      return {
+        subtitle: 'Vypočítej procento z čísla:',
+        prompt: `${pct} % z ${base} = ?`,
+        answer: String(ans),
+        explain: `${pct} % z ${base} je ${ans}.`,
       };
     },
   },

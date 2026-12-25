@@ -1,32 +1,47 @@
 import { useCallback, useEffect, useState } from 'react';
+import { SpellingTrainerApp } from './components/cestina/SpellingTrainerApp';
+import { VyjmenovanaSlovaApp } from './components/cestina/VyjmenovanaSlovaApp';
 import { ArithmeticDrillApp } from './components/math/ArithmeticDrillApp';
+import { ClockTimeApp } from './components/math/ClockTimeApp';
 import { FractionsApp } from './components/math/FractionsApp';
 import {
   ARITHMETIC_DRILL_CONFIGS,
   SESSION_MATH_CONFIGS,
 } from './components/math/mathConfigs';
 import { SessionExerciseApp } from './components/math/SessionExerciseApp';
+import { RegionMatchApp } from './components/prvouka/RegionMatchApp';
+import { ReparatApp } from './components/ReparatApp';
 import {
   APPS,
   CHANGELOG,
   ChangelogEntry,
   PortalAppItem,
+  PortalMistake,
   PortalStorageState,
   SUBJECT_TABS,
   SubjectKey,
   TITLES,
   applyDocumentScale,
   clampScale,
+  clearPortalMistakes,
   getSummaryStats,
   loadPortalState,
   playFanfare,
+  recordPortalMistake,
   recordPortalResult,
+  resolvePortalMistake,
   savePortalState,
   showConfettiLayer,
 } from './utils/portalCore';
 
 const INTEGRATED_APP_IDS = new Set<string>([
   'math_zlomky',
+  'math_hodiny',
+  'cz_vyjmenovana',
+  'cz_pravopis',
+  'prv_map',
+  'prv_districts',
+  'portal_reparat',
   ...Object.keys(SESSION_MATH_CONFIGS),
   ...Object.keys(ARITHMETIC_DRILL_CONFIGS),
 ]);
@@ -67,6 +82,24 @@ export default function App() {
     setPortalState({ ...next });
   }, []);
 
+  const handleRecordMistake = useCallback(
+    (entry: Omit<PortalMistake, 'id' | 'appTitle' | 'ts'>) => {
+      const next = recordPortalMistake(entry);
+      setPortalState({ ...next });
+    },
+    []
+  );
+
+  const handleResolveMistake = useCallback((id: string) => {
+    const next = resolvePortalMistake(id);
+    setPortalState({ ...next });
+  }, []);
+
+  const handleClearMistakes = useCallback(() => {
+    const next = clearPortalMistakes();
+    setPortalState({ ...next });
+  }, []);
+
   const handleOpenChangelog = useCallback((entries: ChangelogEntry[] = CHANGELOG) => {
     setChangelogEntries(entries);
   }, []);
@@ -94,14 +127,93 @@ export default function App() {
   const stats = getSummaryStats(portalState, statsIds);
   const modalOpen = Boolean(changelogEntries || unattachedApp);
 
+  const mistakes = portalState.mistakes || [];
+
   const renderActiveApp = () => {
     if (!activeAppId) return null;
+
+    if (activeAppId === 'portal_reparat') {
+      return (
+        <ReparatApp
+          mistakes={mistakes}
+          modalOpen={modalOpen}
+          onBack={() => setActiveAppId(null)}
+          onResult={handleRecordResult}
+          onResolveMistake={handleResolveMistake}
+          onClearAll={handleClearMistakes}
+          onOpenChangelog={handleOpenChangelog}
+        />
+      );
+    }
 
     if (activeAppId === 'math_zlomky') {
       return (
         <FractionsApp
+          modalOpen={modalOpen}
           onBack={() => setActiveAppId(null)}
           onResult={handleRecordResult}
+          onOpenChangelog={handleOpenChangelog}
+        />
+      );
+    }
+
+    if (activeAppId === 'math_hodiny') {
+      return (
+        <ClockTimeApp
+          modalOpen={modalOpen}
+          onBack={() => setActiveAppId(null)}
+          onResult={handleRecordResult}
+          onMistake={handleRecordMistake}
+          onOpenChangelog={handleOpenChangelog}
+        />
+      );
+    }
+
+    if (activeAppId === 'cz_vyjmenovana') {
+      return (
+        <VyjmenovanaSlovaApp
+          modalOpen={modalOpen}
+          onBack={() => setActiveAppId(null)}
+          onResult={handleRecordResult}
+          onMistake={handleRecordMistake}
+          onOpenChangelog={handleOpenChangelog}
+        />
+      );
+    }
+
+    if (activeAppId === 'cz_pravopis') {
+      return (
+        <SpellingTrainerApp
+          modalOpen={modalOpen}
+          onBack={() => setActiveAppId(null)}
+          onResult={handleRecordResult}
+          onMistake={handleRecordMistake}
+          onOpenChangelog={handleOpenChangelog}
+        />
+      );
+    }
+
+    if (activeAppId === 'prv_map') {
+      return (
+        <RegionMatchApp
+          variant="kraje"
+          modalOpen={modalOpen}
+          onBack={() => setActiveAppId(null)}
+          onResult={handleRecordResult}
+          onMistake={handleRecordMistake}
+          onOpenChangelog={handleOpenChangelog}
+        />
+      );
+    }
+
+    if (activeAppId === 'prv_districts') {
+      return (
+        <RegionMatchApp
+          variant="okresy"
+          modalOpen={modalOpen}
+          onBack={() => setActiveAppId(null)}
+          onResult={handleRecordResult}
+          onMistake={handleRecordMistake}
           onOpenChangelog={handleOpenChangelog}
         />
       );
@@ -115,6 +227,7 @@ export default function App() {
           modalOpen={modalOpen}
           onBack={() => setActiveAppId(null)}
           onResult={handleRecordResult}
+          onMistake={handleRecordMistake}
           onOpenChangelog={handleOpenChangelog}
         />
       );
@@ -128,6 +241,7 @@ export default function App() {
           modalOpen={modalOpen}
           onBack={() => setActiveAppId(null)}
           onResult={handleRecordResult}
+          onMistake={handleRecordMistake}
           onOpenChangelog={handleOpenChangelog}
         />
       );
@@ -214,6 +328,33 @@ export default function App() {
                   </article>
                 ))
               )}
+            </section>
+
+            <section className={`reparat-card${mistakes.length === 0 ? ' clean' : ''}`}>
+              <div className="reparat-info">
+                <strong>
+                  🩹 Reparát{' '}
+                  {mistakes.length > 0 ? `(${mistakes.length} k opravě)` : '(bez chyb)'}
+                </strong>
+                <p>
+                  {mistakes.length > 0
+                    ? 'Procvič si úlohy, ve kterých ses naposledy spletl. Po správné odpovědi zmizí.'
+                    : 'Momentálně nemáš uložené žádné chyby. Jakmile se někde spleteš, objeví se tady.'}
+                </p>
+              </div>
+              <div className="reparat-actions">
+                <button
+                  type="button"
+                  className={mistakes.length > 0 ? 'btn btn-primary' : 'btn btn-secondary'}
+                  disabled={mistakes.length === 0}
+                  onClick={() => {
+                    setActiveAppId('portal_reparat');
+                    window.scrollTo({ top: 0, behavior: 'auto' });
+                  }}
+                >
+                  Spustit reparát
+                </button>
+              </div>
             </section>
 
             <section className="stats-wrapper">

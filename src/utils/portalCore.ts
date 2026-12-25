@@ -25,10 +25,24 @@ interface AppStats {
   daily: Record<string, DailyBucket>;
 }
 
+export interface PortalMistake {
+  id: string;
+  appId: string;
+  appTitle: string;
+  subtitle?: string;
+  prompt: string;
+  answer: string;
+  explain?: string;
+  options?: string[];
+  compareMode?: 'number' | 'text-ci' | 'choice';
+  ts: number;
+}
+
 export interface PortalStorageState {
   scale: number;
   profile: string;
   stats: Record<string, Record<string, AppStats>>;
+  mistakes: PortalMistake[];
 }
 
 export interface SummaryStats {
@@ -39,6 +53,17 @@ export interface SummaryStats {
 export const STORAGE_KEY = 'skolni_portal_data_v1';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.1.0',
+    date: '2026-12-25',
+    changes: [
+      'Přidány nové úlohy: Pořadí operací, Římské číslice, Procenta a zlomky, Hodiny a čas (s ciferníkem) a Pravopisný trenažér (mě/mně, s/z, tvrdé/měkké i/y).',
+      'Do Zlomků přidáno odčítání i smíšená čísla.',
+      'Přidán režim Reparát pro procvičování vlastních posledních chyb.',
+      'Přidán automatický kontrolní skript dat a generátorů (npm run audit).',
+      'Opraveny chyby ve Vyjmenovaných slovech, doplněn Okres Třebíč, zpřesněny převody jednotek a dělení.',
+    ],
+  },
   {
     version: 'v1.0.12',
     date: '2026-12-24',
@@ -138,15 +163,20 @@ export const CHANGELOG: ChangelogEntry[] = [
 ];
 
 export const APPS: PortalAppItem[] = [
-  { id: 'math_zlomky', subject: 'matematika', title: '🍕 Zlomky', desc: 'Sčítání, odčítání a krácení zlomků.', url: 'apps/matematika/zlomky.html', ready: true },
+  { id: 'math_zlomky', subject: 'matematika', title: '🍕 Zlomky', desc: 'Sčítání, odčítání, krácení a smíšená čísla.', url: 'apps/matematika/zlomky.html', ready: true },
   { id: 'math_porovnani_zlomku', subject: 'matematika', title: '⚖️ Porovnávání zlomků', desc: 'Znaménka <, >, = a převod na desetinná čísla.', url: 'apps/matematika/porovnavani-zlomku.html', ready: true },
+  { id: 'math_procenta', subject: 'matematika', title: '💯 Procenta a zlomky', desc: 'Procento z čísla i převody mezi zlomkem a %.', url: 'apps/matematika/procenta.html', ready: true },
   { id: 'math_nasobeni_deleni', subject: 'matematika', title: '✖️ Násobení a dělení', desc: 'Násobení a dělení s rychlým ověřením.', url: 'apps/matematika/nasobeni-deleni.html', ready: true },
   { id: 'math_scitani', subject: 'matematika', title: '➕ Sčítání a odčítání', desc: 'Sčítání a odčítání s rychlým ověřením.', url: 'apps/matematika/scitani.html', ready: true },
+  { id: 'math_poradi_operaci', subject: 'matematika', title: '🧮 Pořadí operací', desc: 'Přednost násobení, dělení a závorek krok za krokem.', url: 'apps/matematika/poradi-operaci.html', ready: true },
   { id: 'math_zaokrouhlovani', subject: 'matematika', title: '🔢 Zaokrouhlování čísel', desc: 'Desítky, stovky, tisíce a desetinná místa.', url: 'apps/matematika/zaokrouhlovani.html', ready: true },
-  { id: 'math_prevody', subject: 'matematika', title: '📏 Jednotky a převody', desc: 'Délka, hmotnost a čas s ověřením přes Enter.', url: 'apps/matematika/prevody-jednotek.html', ready: true },
+  { id: 'math_prevody', subject: 'matematika', title: '📏 Jednotky a převody', desc: 'Délka, hmotnost a čas s přesnými převody.', url: 'apps/matematika/prevody-jednotek.html', ready: true },
+  { id: 'math_hodiny', subject: 'matematika', title: '🕒 Hodiny a čas', desc: 'Čtení analogových hodin a časové intervaly.', url: 'apps/matematika/hodiny.html', ready: true },
   { id: 'math_obsah_obvod', subject: 'matematika', title: '📐 Obsah a obvod', desc: 'Čtverec a obdélník s rychlým výpočtem.', url: 'apps/matematika/obsah-obvod.html', ready: true },
   { id: 'math_mocniny', subject: 'matematika', title: '²√ Mocniny a odmocniny', desc: 'Druhé a třetí mocniny a malé odmocniny.', url: 'apps/matematika/mocniny-odmocniny.html', ready: true },
+  { id: 'math_rimske', subject: 'matematika', title: '🏛️ Římské číslice', desc: 'Převody mezi římskými a arabskými čísly.', url: 'apps/matematika/rimske.html', ready: true },
   { id: 'cz_vyjmenovana', subject: 'cestina', title: '📖 Vyjmenovaná slova', desc: 'Procvičování po všech souhláskách.', url: 'apps/cestina/vyjmenovana-slova.html', ready: true },
+  { id: 'cz_pravopis', subject: 'cestina', title: '✍️ Pravopisný trenažér', desc: 'Mě/mně, předpony s/z a tvrdé/měkké i/y.', url: 'apps/cestina/pravopis.html', ready: true },
   { id: 'prv_map', subject: 'prvouka', title: '🗺️ Kraje ČR', desc: 'Přiřazování krajských měst.', url: 'apps/prvouka/kraje.html', ready: true },
   { id: 'prv_districts', subject: 'prvouka', title: '🏙️ Okresní města', desc: 'Přiřazování okresních měst.', url: 'apps/prvouka/okresy.html', ready: true },
 ];
@@ -167,7 +197,13 @@ export const TITLES: Record<SubjectKey, string> = {
   prvouka: 'Prvouka',
 };
 
-const getTodayKey = () => new Date().toISOString().slice(0, 10);
+const getTodayKey = () => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
 
 export const loadPortalState = (): PortalStorageState => {
   try {
@@ -178,12 +214,13 @@ export const loadPortalState = (): PortalStorageState => {
         scale: typeof parsed.scale === 'number' ? parsed.scale : 100,
         profile: typeof parsed.profile === 'string' ? parsed.profile : 'Žák',
         stats: parsed.stats && typeof parsed.stats === 'object' ? parsed.stats : {},
+        mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : [],
       };
     }
   } catch {
     // ignore storage errors
   }
-  return { scale: 100, profile: 'Žák', stats: {} };
+  return { scale: 100, profile: 'Žák', stats: {}, mistakes: [] };
 };
 
 export const savePortalState = (state: PortalStorageState) => {
@@ -218,6 +255,38 @@ export const recordPortalResult = (appId: string, isCorrect: boolean) => {
   const field = isCorrect ? 'ok' : 'err';
   state.stats[user][appId].total[field] += 1;
   state.stats[user][appId].daily[today][field] += 1;
+  savePortalState(state);
+  return state;
+};
+
+export const recordPortalMistake = (
+  entry: Omit<PortalMistake, 'id' | 'appTitle' | 'ts'>
+) => {
+  const state = loadPortalState();
+  const appMeta = APPS.find((a) => a.id === entry.appId);
+  const id = `${entry.appId}::${entry.prompt}`;
+  const mistake: PortalMistake = {
+    ...entry,
+    id,
+    appTitle: appMeta ? appMeta.title : entry.appId,
+    ts: Date.now(),
+  };
+  const rest = (state.mistakes || []).filter((m) => m.id !== id);
+  state.mistakes = [mistake, ...rest].slice(0, 50);
+  savePortalState(state);
+  return state;
+};
+
+export const resolvePortalMistake = (id: string) => {
+  const state = loadPortalState();
+  state.mistakes = (state.mistakes || []).filter((m) => m.id !== id);
+  savePortalState(state);
+  return state;
+};
+
+export const clearPortalMistakes = () => {
+  const state = loadPortalState();
+  state.mistakes = [];
   savePortalState(state);
   return state;
 };

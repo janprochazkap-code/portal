@@ -7,6 +7,14 @@ interface ArithmeticDrillAppProps {
   modalOpen: boolean;
   onBack: () => void;
   onResult: (appId: string, isCorrect: boolean) => void;
+  onMistake?: (entry: {
+    appId: string;
+    subtitle?: string;
+    prompt: string;
+    answer: string;
+    explain?: string;
+    compareMode?: 'number';
+  }) => void;
   onOpenChangelog: (entries: ChangelogEntry[]) => void;
 }
 
@@ -90,30 +98,39 @@ function buildQueue(
       if (allMode) {
         if (op === 'mul') {
           const maxFactor = Math.max(1, Math.min(20, Math.floor(Math.sqrt(maxRes))));
-          const a = randInt(0, maxFactor);
-          const maxB = a > 0 ? Math.min(20, Math.floor(maxRes / a)) : 20;
-          const b = randInt(0, Math.max(0, maxB));
+          const a = randInt(1, maxFactor);
+          const maxB = Math.max(1, Math.min(20, Math.floor(maxRes / a)));
+          const b = randInt(1, maxB);
           queue.push({ op, symbol: '×', a, b, ans: a * b });
         } else {
           const b = randInt(1, Math.max(1, Math.min(12, maxRes)));
-          const maxQ = Math.max(0, Math.floor(maxRes / b));
-          const ans = randInt(0, Math.min(20, maxQ));
+          const maxQ = Math.max(1, Math.floor(maxRes / b));
+          const ans = randInt(1, Math.min(20, maxQ));
           const a = b * ans;
           queue.push({ op, symbol: '÷', a, b, ans });
         }
       } else {
-        const pool = tables.filter((n) => n > 0);
+        const pool = tables.filter((n) => n > 0 && n <= maxRes);
         const candidates = pool.length ? pool : FALLBACK_TABLES;
         const b = candidates[randInt(0, candidates.length - 1)];
+        const maxQ = Math.max(1, Math.floor(maxRes / b));
         if (op === 'mul') {
           const validA = candidates.filter((n) => n * b <= maxRes);
+          const fallbackA = FALLBACK_TABLES.filter((n) => n * b <= maxRes);
           const a = validA.length
             ? validA[randInt(0, validA.length - 1)]
-            : Math.max(0, Math.min(candidates[0], Math.floor(maxRes / Math.max(1, b))));
+            : fallbackA.length
+              ? fallbackA[randInt(0, fallbackA.length - 1)]
+              : randInt(1, maxQ);
           queue.push({ op, symbol: '×', a, b, ans: a * b });
         } else {
           const validAns = candidates.filter((n) => n * b <= maxRes);
-          const ans = validAns.length ? validAns[randInt(0, validAns.length - 1)] : 0;
+          const fallbackAns = FALLBACK_TABLES.filter((n) => n * b <= maxRes);
+          const ans = validAns.length
+            ? validAns[randInt(0, validAns.length - 1)]
+            : fallbackAns.length
+              ? fallbackAns[randInt(0, fallbackAns.length - 1)]
+              : randInt(1, maxQ);
           const a = b * ans;
           queue.push({ op, symbol: '÷', a, b, ans });
         }
@@ -128,6 +145,7 @@ export function ArithmeticDrillApp({
   modalOpen,
   onBack,
   onResult,
+  onMistake,
   onOpenChangelog,
 }: ArithmeticDrillAppProps) {
   const [selectedTables, setSelectedTables] = useState<Set<number>>(() => new Set(ALL_TABLES));
@@ -211,6 +229,7 @@ export function ArithmeticDrillApp({
     if (raw === '') return;
 
     const chosen = Number(raw);
+    if (!Number.isFinite(chosen)) return;
     const q = queue[index];
     const isCorrect = chosen === q.ans;
     const isLast = index === queue.length - 1;
@@ -220,13 +239,23 @@ export function ArithmeticDrillApp({
     answeredAtRef.current = Date.now();
     setResults((prev) => [...prev, { q, chosen, isCorrect }]);
     onResult(config.appId, isCorrect);
+    if (!isCorrect && onMistake) {
+      onMistake({
+        appId: config.appId,
+        subtitle: 'Vypočítej:',
+        prompt: `${q.a} ${q.symbol} ${q.b} = ?`,
+        answer: String(q.ans),
+        explain: `${q.a} ${q.symbol} ${q.b} = ${q.ans}.`,
+        compareMode: 'number',
+      });
+    }
 
     if (isCorrect) {
       setFeedback({
         ok: true,
         text: isLast
           ? `Správně! ${q.a} ${q.symbol} ${q.b} = ${q.ans}. Kliknutím na „Vyhodnotit“ zobrazíš výsledek.`
-          : `Správně! ${q.a} ${q.symbol} ${q.b} = ${q.ans}. Kliknutím na „Další úkol“ pokračuješ.`,
+          : `Správně! ${q.a} ${q.symbol} ${q.b} = ${q.ans}. Kliknutím na „Další příklad“ pokračuješ.`,
       });
     } else {
       setFeedback({
@@ -234,13 +263,17 @@ export function ArithmeticDrillApp({
         text: `Chyba. Správný výsledek je ${q.a} ${q.symbol} ${q.b} = ${q.ans}. Kliknutím na tlačítko pokračuješ.`,
       });
     }
-  }, [finished, queue, answered, index, results, inputValue, onResult, config.appId]);
+  }, [finished, queue, answered, index, results, inputValue, onResult, onMistake, config.appId]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Enter' || e.repeat) return;
       if (modalOpen) return;
-      if (finished) return;
+      if (finished) {
+        e.preventDefault();
+        startSession();
+        return;
+      }
       if (document.activeElement === inputRef.current) return;
       if (document.activeElement === checkBtnRef.current) return;
       e.preventDefault();
@@ -248,7 +281,7 @@ export function ArithmeticDrillApp({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [modalOpen, finished, handleCheck]);
+  }, [modalOpen, finished, handleCheck, startSession]);
 
   const allSelected = ALL_TABLES.every((t) => selectedTables.has(t));
   const selectedList = ALL_TABLES.filter((t) => selectedTables.has(t));
@@ -385,9 +418,7 @@ export function ArithmeticDrillApp({
                     ? 'Ověřit'
                     : index === queue.length - 1
                       ? 'Vyhodnotit'
-                      : lastCorrect
-                        ? 'Další úkol'
-                        : 'Další příklad'}
+                      : 'Další příklad'}
                 </button>
                 <div className="selected-info">
                   {allSelected ? '(vybráno vše)' : `(vybráno: ${combinedLabel})`}

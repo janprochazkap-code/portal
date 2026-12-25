@@ -3,22 +3,23 @@ import { ChangelogEntry } from '../../utils/portalCore';
 import { FRACTIONS_CHANGELOG, randInt } from './mathConfigs';
 
 interface FractionsAppProps {
+  modalOpen: boolean;
   onBack: () => void;
   onResult: (appId: string, isCorrect: boolean) => void;
   onOpenChangelog: (entries: ChangelogEntry[]) => void;
 }
 
-type FractionMode = 'mixed' | 'add' | 'simplify';
+type FractionMode = 'mixed' | 'add' | 'sub' | 'simplify' | 'mixed-num';
 
 interface FractionTask {
-  kind: 'add' | 'simplify';
+  kind: 'add' | 'sub' | 'simplify' | 'mixed-num';
   label: string;
   hint: string;
   n1: number;
   d1: number;
   n2?: number;
   d2?: number;
-  expected: { num: number; den: number };
+  expected: { whole?: number; num: number; den: number };
 }
 
 const gcd = (a: number, b: number) => {
@@ -65,6 +66,42 @@ function generateAddTask(): FractionTask {
   };
 }
 
+function generateSubTask(): FractionTask {
+  const denominators = [2, 3, 4, 5, 6, 8, 10, 12];
+  const sameDen = Math.random() < 0.35;
+  const d1 = denominators[randInt(0, denominators.length - 1)];
+  let d2 = sameDen ? d1 : denominators[randInt(0, denominators.length - 1)];
+  while (lcm(d1, d2) > 24) d2 = denominators[randInt(0, 5)];
+  let n1 = randInt(1, d1 - 1);
+  let n2 = randInt(1, d2 - 1);
+  const commonDen = lcm(d1, d2);
+  let num1 = n1 * (commonDen / d1);
+  let num2 = n2 * (commonDen / d2);
+  let fD1 = d1;
+  let fD2 = d2;
+  if (num1 < num2) {
+    [n1, n2] = [n2, n1];
+    [fD1, fD2] = [d2, d1];
+    [num1, num2] = [num2, num1];
+  }
+  const diffNum = num1 - num2;
+  if (diffNum === 0) return generateSubTask();
+  const reduced = simplifyFraction(diffNum, commonDen);
+  return {
+    kind: 'sub',
+    label: 'Odčítání zlomků • Zadej výsledek v základním tvaru',
+    hint:
+      fD1 === fD2
+        ? `Jmenovatelé jsou stejní (${fD1}). Odečti čitatele a výsledek případně zkrať.`
+        : `Společný jmenovatel je ${commonDen}. Převeď oba zlomky na ${commonDen}, odečti čitatele a zkrať.`,
+    n1,
+    d1: fD1,
+    n2,
+    d2: fD2,
+    expected: reduced,
+  };
+}
+
 function generateSimplifyTask(): FractionTask {
   const divisors = [2, 3, 4, 5, 6];
   const factor = divisors[randInt(0, divisors.length - 1)];
@@ -73,7 +110,6 @@ function generateSimplifyTask(): FractionTask {
   const baseGcd = gcd(baseNum, baseDen);
   const cleanNum = baseNum / baseGcd;
   const cleanDen = baseDen / baseGcd;
-  if (cleanNum === cleanDen) return generateSimplifyTask();
   const num = cleanNum * factor;
   const den = cleanDen * factor;
   return {
@@ -86,14 +122,40 @@ function generateSimplifyTask(): FractionTask {
   };
 }
 
-function createTask(mode: FractionMode): FractionTask {
-  const chosen = mode === 'mixed' ? (Math.random() < 0.5 ? 'add' : 'simplify') : mode;
-  return chosen === 'add' ? generateAddTask() : generateSimplifyTask();
+function generateMixedNumTask(): FractionTask {
+  const den = [2, 3, 4, 5, 6, 8, 10][randInt(0, 6)];
+  const whole = randInt(1, 5);
+  const rem = randInt(1, den - 1);
+  const simplifiedRem = simplifyFraction(rem, den);
+  const improperNum = whole * den + rem;
+  return {
+    kind: 'mixed-num',
+    label: 'Smíšená čísla • Převeď nepravý zlomek na smíšené číslo',
+    hint: `Vyděl ${improperNum} ÷ ${den} = ${whole} a zbytek ${rem}. Výsledný zlomek případně zkrať na základní tvar.`,
+    n1: improperNum,
+    d1: den,
+    expected: { whole, num: simplifiedRem.num, den: simplifiedRem.den },
+  };
 }
 
-export function FractionsApp({ onBack, onResult, onOpenChangelog }: FractionsAppProps) {
+function createTask(mode: FractionMode): FractionTask {
+  if (mode === 'mixed') {
+    const r = Math.random();
+    if (r < 0.25) return generateAddTask();
+    if (r < 0.5) return generateSubTask();
+    if (r < 0.75) return generateSimplifyTask();
+    return generateMixedNumTask();
+  }
+  if (mode === 'add') return generateAddTask();
+  if (mode === 'sub') return generateSubTask();
+  if (mode === 'mixed-num') return generateMixedNumTask();
+  return generateSimplifyTask();
+}
+
+export function FractionsApp({ modalOpen, onBack, onResult, onOpenChangelog }: FractionsAppProps) {
   const [mode, setMode] = useState<FractionMode>('mixed');
   const [current, setCurrent] = useState<FractionTask>(() => createTask('mixed'));
+  const [ansWhole, setAnsWhole] = useState('');
   const [ansNum, setAnsNum] = useState('');
   const [ansDen, setAnsDen] = useState('');
   const [answered, setAnswered] = useState(false);
@@ -114,6 +176,7 @@ export function FractionsApp({ onBack, onResult, onOpenChangelog }: FractionsApp
   const nextTask = useCallback((nextMode: FractionMode = mode) => {
     setMode(nextMode);
     setCurrent(createTask(nextMode));
+    setAnsWhole('');
     setAnsNum('');
     setAnsDen('');
     setAnswered(false);
@@ -133,12 +196,44 @@ export function FractionsApp({ onBack, onResult, onOpenChangelog }: FractionsApp
       denRaw === '' ||
       !Number.isInteger(num) ||
       !Number.isInteger(den) ||
+      num < 0 ||
       den <= 0
     ) {
       setFeedback({
         ok: false,
-        text: 'Zadej platná celá čísla pro čitatel i jmenovatel (jmenovatel musí být větší než 0).',
+        text: 'Zadej platná nezáporná celá čísla (jmenovatel musí být větší než 0).',
       });
+      return;
+    }
+
+    if (current.kind === 'mixed-num') {
+      const wholeRaw = ansWhole.trim();
+      const whole = Number(wholeRaw);
+      if (wholeRaw === '' || !Number.isInteger(whole) || whole < 0) {
+        setFeedback({ ok: false, text: 'Zadej i celou část (nezáporné celé číslo).' });
+        return;
+      }
+      const expWhole = current.expected.whole ?? 0;
+      const { num: expNum, den: expDen } = current.expected;
+      const isExact = whole === expWhole && num === expNum && den === expDen;
+      const isValueEq = whole * expDen * den + num * expDen === expWhole * expDen * den + expNum * den;
+      setAnswered(true);
+      if (isExact) {
+        setOkCount((c) => c + 1);
+        setStreak((s) => s + 1);
+        onResult('math_zlomky', true);
+        setFeedback({ ok: true, text: `Správně! ${expWhole} ${expNum}/${expDen}.` });
+      } else {
+        setErrCount((c) => c + 1);
+        setStreak(0);
+        onResult('math_zlomky', false);
+        setFeedback({
+          ok: false,
+          text: isValueEq
+            ? `Hodnota sedí, ale zapiš smíšené číslo v základním tvaru: ${expWhole} ${expNum}/${expDen}.`
+            : `Bohužel, správně je ${expWhole} ${expNum}/${expDen}.`,
+        });
+      }
       return;
     }
 
@@ -166,10 +261,22 @@ export function FractionsApp({ onBack, onResult, onOpenChangelog }: FractionsApp
           : `Bohužel, správný výsledek v základním tvaru je ${expNum}/${expDen}.`,
       });
     }
-  }, [answered, ansNum, ansDen, current, onResult]);
+  }, [answered, ansWhole, ansNum, ansDen, current, onResult]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (modalOpen || e.key !== 'Enter' || e.repeat) return;
+      if (answered) {
+        e.preventDefault();
+        nextTask();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [modalOpen, answered, nextTask]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && !e.repeat) {
       e.preventDefault();
       if (answered) nextTask();
       else checkAnswer();
@@ -180,7 +287,7 @@ export function FractionsApp({ onBack, onResult, onOpenChangelog }: FractionsApp
     <>
       <header className="header-top">
         <button type="button" className="brand" onClick={onBack}>
-          ← Zpět na portál
+          ← Domů
         </button>
         <div className="header-controls" />
       </header>
@@ -191,8 +298,10 @@ export function FractionsApp({ onBack, onResult, onOpenChangelog }: FractionsApp
             {(
               [
                 ['mixed', 'Mix'],
-                ['add', 'Sčítání zlomků'],
-                ['simplify', 'Krácení zlomků'],
+                ['add', 'Sčítání'],
+                ['sub', 'Odčítání'],
+                ['simplify', 'Krácení'],
+                ['mixed-num', 'Smíšená čísla'],
               ] as const
             ).map(([value, label]) => (
               <button
@@ -228,39 +337,56 @@ export function FractionsApp({ onBack, onResult, onOpenChangelog }: FractionsApp
               <span className="den">{current.d1}</span>
             </span>
 
-            {current.kind === 'add' && current.n2 !== undefined && current.d2 !== undefined && (
-              <>
-                <span>+</span>
-                <span className="fraction">
-                  <span className="num">{current.n2}</span>
-                  <span className="den">{current.d2}</span>
-                </span>
-              </>
-            )}
+            {(current.kind === 'add' || current.kind === 'sub') &&
+              current.n2 !== undefined &&
+              current.d2 !== undefined && (
+                <>
+                  <span>{current.kind === 'sub' ? '−' : '+'}</span>
+                  <span className="fraction">
+                    <span className="num">{current.n2}</span>
+                    <span className="den">{current.d2}</span>
+                  </span>
+                </>
+              )}
 
             <span>=</span>
 
-            <div className="answer-fraction">
-              <input
-                ref={numInputRef}
-                type="number"
-                min={0}
-                step={1}
-                placeholder="čitatel"
-                value={ansNum}
-                onChange={(e) => setAnsNum(e.target.value)}
-                disabled={answered}
-              />
-              <div className="fraction-divider" />
-              <input
-                type="number"
-                min={1}
-                step={1}
-                placeholder="jmenovatel"
-                value={ansDen}
-                onChange={(e) => setAnsDen(e.target.value)}
-                disabled={answered}
-              />
+            <div className="mixed-answer-wrap">
+              {current.kind === 'mixed-num' && (
+                <input
+                  type="number"
+                  min={0}
+                  step={1}
+                  placeholder="celé"
+                  className="whole-input"
+                  value={ansWhole}
+                  onChange={(e) => setAnsWhole(e.target.value)}
+                  disabled={answered}
+                  aria-label="Celá část"
+                />
+              )}
+              <div className="answer-fraction">
+                <input
+                  ref={numInputRef}
+                  type="number"
+                  min={0}
+                  step={1}
+                  placeholder="čitatel"
+                  value={ansNum}
+                  onChange={(e) => setAnsNum(e.target.value)}
+                  disabled={answered}
+                />
+                <div className="fraction-divider" />
+                <input
+                  type="number"
+                  min={1}
+                  step={1}
+                  placeholder="jmenovatel"
+                  value={ansDen}
+                  onChange={(e) => setAnsDen(e.target.value)}
+                  disabled={answered}
+                />
+              </div>
             </div>
           </div>
 

@@ -1,0 +1,481 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChangelogEntry, playFanfare, showConfettiLayer } from '../../utils/portalCore';
+import { randInt } from './mathConfigs';
+
+interface ClockTimeAppProps {
+  modalOpen: boolean;
+  onBack: () => void;
+  onResult: (appId: string, isCorrect: boolean) => void;
+  onMistake?: (entry: {
+    appId: string;
+    subtitle?: string;
+    prompt: string;
+    answer: string;
+    explain?: string;
+    compareMode?: 'number' | 'text-ci';
+  }) => void;
+  onOpenChangelog: (entries: ChangelogEntry[]) => void;
+}
+
+type ClockMode = 'all' | 'read' | 'interval';
+
+interface ClockTask {
+  kind: 'read' | 'interval';
+  subtitle: string;
+  prompt: string;
+  hour?: number;
+  minute?: number;
+  answer: string;
+  explain: string;
+  placeholder: string;
+}
+
+interface ClockResult {
+  task: ClockTask;
+  chosen: string;
+  isCorrect: boolean;
+}
+
+const PAGE_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.0.0',
+    date: '2026-12-25',
+    changes: [
+      'Nová aplikace Hodiny a čas s analogovým ciferníkem.',
+      'Dva režimy: Čtení z hodin (HH:MM) a Časové intervaly v minutách.',
+    ],
+  },
+];
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+const normalizeTime = (raw: string): string | null => {
+  const m = raw.trim().replace('.', ':').match(/^(\d{1,2})\s*:\s*(\d{2})$/);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h < 1 || h > 24 || min < 0 || min > 59) return null;
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${pad2(min)}`;
+};
+
+function generateTask(mode: ClockMode): ClockTask {
+  const isRead = mode === 'read' || (mode === 'all' && randInt(0, 1) === 0);
+  if (isRead) {
+    const hour = randInt(1, 12);
+    const minute = randInt(0, 11) * 5;
+    const ans = `${hour}:${pad2(minute)}`;
+    return {
+      kind: 'read',
+      subtitle: 'Kolik je hodin? (zapiš ve tvaru H:MM, např. 3:15)',
+      prompt: 'Přečti čas z ciferníku',
+      hour,
+      minute,
+      answer: ans,
+      explain: `Malá ručička ukazuje na ${hour} a velká na ${minute} minut → ${ans}.`,
+      placeholder: 'např. 3:15',
+    };
+  }
+  const startTotal = randInt(6 * 12, 20 * 12) * 5; // 6:00–20:00 in 5-min steps
+  const duration = randInt(3, 21) * 5; // 15–105 min
+  const endTotal = startTotal + duration;
+  const sH = Math.floor(startTotal / 60);
+  const sM = startTotal % 60;
+  const eH = Math.floor(endTotal / 60);
+  const eM = endTotal % 60;
+  const startStr = `${sH}:${pad2(sM)}`;
+  const endStr = `${eH}:${pad2(eM)}`;
+  return {
+    kind: 'interval',
+    subtitle: 'Kolik minut uběhlo?',
+    prompt: `Od ${startStr} do ${endStr}`,
+    answer: String(duration),
+    explain: `Od ${startStr} do ${endStr} uběhne ${duration} minut.`,
+    placeholder: 'Počet minut',
+  };
+}
+
+function AnalogClock({ hour, minute }: { hour: number; minute: number }) {
+  const minuteAngle = minute * 6;
+  const hourAngle = ((hour % 12) + minute / 60) * 30;
+  const numbers = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+
+  return (
+    <div className="clock-wrapper">
+      <svg className="clock-svg" viewBox="0 0 220 220" role="img" aria-label="Analogové hodiny">
+        <circle cx="110" cy="110" r="102" fill="#FFFFFF" stroke="#1E293B" strokeWidth="5" />
+        {Array.from({ length: 60 }, (_, i) => {
+          const isHour = i % 5 === 0;
+          const angle = (i * 6 * Math.PI) / 180;
+          const r1 = isHour ? 86 : 92;
+          const r2 = 96;
+          return (
+            <line
+              key={i}
+              x1={110 + r1 * Math.sin(angle)}
+              y1={110 - r1 * Math.cos(angle)}
+              x2={110 + r2 * Math.sin(angle)}
+              y2={110 - r2 * Math.cos(angle)}
+              stroke={isHour ? '#1E293B' : '#94A3B8'}
+              strokeWidth={isHour ? 3 : 1.5}
+              strokeLinecap="round"
+            />
+          );
+        })}
+        {numbers.map((num, idx) => {
+          const angle = (idx * 30 * Math.PI) / 180;
+          const r = 71;
+          return (
+            <text
+              key={num}
+              x={110 + r * Math.sin(angle)}
+              y={110 - r * Math.cos(angle) + 6}
+              textAnchor="middle"
+              fontSize="17"
+              fontWeight="800"
+              fill="#1E293B"
+            >
+              {num}
+            </text>
+          );
+        })}
+        {/* Hour hand */}
+        <line
+          x1="110"
+          y1="110"
+          x2={110 + 48 * Math.sin((hourAngle * Math.PI) / 180)}
+          y2={110 - 48 * Math.cos((hourAngle * Math.PI) / 180)}
+          stroke="#1E293B"
+          strokeWidth="6.5"
+          strokeLinecap="round"
+        />
+        {/* Minute hand */}
+        <line
+          x1="110"
+          y1="110"
+          x2={110 + 70 * Math.sin((minuteAngle * Math.PI) / 180)}
+          y2={110 - 70 * Math.cos((minuteAngle * Math.PI) / 180)}
+          stroke="#2563EB"
+          strokeWidth="4.5"
+          strokeLinecap="round"
+        />
+        <circle cx="110" cy="110" r="6" fill="#2563EB" />
+      </svg>
+    </div>
+  );
+}
+
+export function ClockTimeApp({
+  modalOpen,
+  onBack,
+  onResult,
+  onMistake,
+  onOpenChangelog,
+}: ClockTimeAppProps) {
+  const [mode, setMode] = useState<ClockMode>('all');
+  const [sessionLength, setSessionLength] = useState(10);
+  const [items, setItems] = useState<ClockTask[]>(() =>
+    Array.from({ length: 10 }, () => generateTask('all'))
+  );
+  const [index, setIndex] = useState(0);
+  const [results, setResults] = useState<ClockResult[]>([]);
+  const [stage, setStage] = useState<'answer' | 'checked' | 'finished'>('answer');
+  const [inputValue, setInputValue] = useState('');
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [showFanfareBanner, setShowFanfareBanner] = useState(false);
+
+  const checkedAtRef = useRef(0);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const primaryBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  const current = items[index];
+
+  const startSession = useCallback(
+    (nextMode: ClockMode = mode, nextLen: number = sessionLength) => {
+      setMode(nextMode);
+      setSessionLength(nextLen);
+      setItems(Array.from({ length: nextLen }, () => generateTask(nextMode)));
+      setIndex(0);
+      setResults([]);
+      setStage('answer');
+      setInputValue('');
+      setFeedback(null);
+      setShowFanfareBanner(false);
+      checkedAtRef.current = 0;
+    },
+    [mode, sessionLength]
+  );
+
+  useEffect(() => {
+    if (stage === 'answer') inputRef.current?.focus();
+    else if (stage === 'checked') primaryBtnRef.current?.focus();
+  }, [stage, index]);
+
+  const checkAnswer = useCallback(() => {
+    if (stage !== 'answer' || !current) return;
+    const raw = inputValue.trim();
+    if (!raw) return;
+
+    let isCorrect = false;
+    if (current.kind === 'read') {
+      const normUser = normalizeTime(raw);
+      isCorrect = normUser !== null && normUser === current.answer;
+    } else {
+      const nUser = Number(raw.replace(',', '.'));
+      const nAns = Number(current.answer);
+      isCorrect = Number.isFinite(nUser) && Math.abs(nUser - nAns) < 1e-6;
+    }
+
+    setStage('checked');
+    checkedAtRef.current = Date.now();
+    setResults((prev) => [...prev, { task: current, chosen: raw, isCorrect }]);
+    onResult('math_hodiny', isCorrect);
+    if (!isCorrect && onMistake && current.kind === 'interval') {
+      onMistake({
+        appId: 'math_hodiny',
+        subtitle: current.subtitle,
+        prompt: current.prompt,
+        answer: current.answer,
+        explain: current.explain,
+        compareMode: 'number',
+      });
+    }
+    setFeedback({
+      ok: isCorrect,
+      text: isCorrect
+        ? `Správně! ${current.explain}`
+        : `Chyba. Správná odpověď je „${current.answer}“. ${current.explain}`,
+    });
+  }, [stage, current, inputValue, onResult, onMistake]);
+
+  const handlePrimary = useCallback(() => {
+    if (stage === 'answer') {
+      checkAnswer();
+    } else if (stage === 'checked') {
+      if (Date.now() - checkedAtRef.current < 180) return;
+      if (index + 1 < items.length) {
+        setIndex((prev) => prev + 1);
+        setStage('answer');
+        setInputValue('');
+        setFeedback(null);
+        checkedAtRef.current = 0;
+      } else {
+        setStage('finished');
+        const okCount = results.filter((r) => r.isCorrect).length;
+        if (results.length > 0 && okCount === results.length) {
+          playFanfare();
+          showConfettiLayer();
+          setShowFanfareBanner(true);
+        }
+      }
+    }
+  }, [stage, checkAnswer, index, items.length, results]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (modalOpen || e.key !== 'Enter' || e.repeat) return;
+      if (stage === 'finished') {
+        e.preventDefault();
+        startSession();
+      } else if (stage === 'checked') {
+        e.preventDefault();
+        handlePrimary();
+      } else if (document.activeElement === inputRef.current) {
+        e.preventDefault();
+        checkAnswer();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [modalOpen, stage, startSession, handlePrimary, checkAnswer]);
+
+  const total = results.length;
+  const okCount = results.filter((r) => r.isCorrect).length;
+  const pct = total ? Math.round((okCount / total) * 100) : 0;
+
+  return (
+    <>
+      <header className="header-top">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <button type="button" className="brand" onClick={onBack}>
+            ← Domů
+          </button>
+          <h1 className="app-title">🕒 Hodiny a čas</h1>
+        </div>
+        <div className="header-controls" />
+      </header>
+
+      <main className="container">
+        <div className="app-toolbar">
+          <div className="toolbar-left">
+            <div className="panel" role="group" aria-label="Režim">
+              <span className="panel-label">Režim:</span>
+              {(
+                [
+                  ['all', 'Vše'],
+                  ['read', 'Čtení z hodin'],
+                  ['interval', 'Intervaly'],
+                ] as const
+              ).map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  className={`opt-btn${mode === val ? ' active' : ''}`}
+                  onClick={() => startSession(val, sessionLength)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="panel" role="group" aria-label="Délka cvičení">
+              <span className="panel-label">Délka:</span>
+              {[5, 10].map((len) => (
+                <button
+                  key={len}
+                  type="button"
+                  className={`opt-btn${sessionLength === len ? ' active' : ''}`}
+                  onClick={() => startSession(mode, len)}
+                >
+                  {len}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <section className="exercise-card">
+          {stage !== 'finished' && current && (
+            <div>
+              <div className="progress-text">
+                Úloha {index + 1} / {items.length}
+              </div>
+              <div className="prompt-subtitle">{current.subtitle}</div>
+              {current.kind === 'read' &&
+              current.hour !== undefined &&
+              current.minute !== undefined ? (
+                <AnalogClock hour={current.hour} minute={current.minute} />
+              ) : (
+                <div className="task-prompt">{current.prompt}</div>
+              )}
+
+              <div className="answer-row">
+                <input
+                  ref={inputRef}
+                  type="text"
+                  className="answer-input"
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  disabled={stage === 'checked'}
+                  placeholder={current.placeholder}
+                  autoComplete="off"
+                />
+              </div>
+
+              <div className="actions">
+                <button
+                  ref={primaryBtnRef}
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={handlePrimary}
+                >
+                  {stage === 'checked'
+                    ? index === items.length - 1
+                      ? 'Vyhodnotit'
+                      : 'Další úloha'
+                    : 'Ověřit'}
+                </button>
+              </div>
+
+              {feedback && (
+                <div
+                  className={`feedback show ${feedback.ok ? 'ok' : 'err'}`}
+                  role="status"
+                  aria-live="polite"
+                >
+                  {feedback.text}
+                </div>
+              )}
+
+              <div className="kb-tip">
+                Enter = ověřit / další úloha. U hodin lze psát 12hodinový i 24hodinový tvar (např.
+                3:15 nebo 15:15).
+              </div>
+            </div>
+          )}
+
+          {stage === 'finished' && (
+            <div className="summary-box show">
+              <div className="summary-header">
+                <h2>Vyhodnocení cvičení</h2>
+                {showFanfareBanner && (
+                  <div className="fanfare-banner" role="status" aria-live="polite">
+                    <div className="fanfare-trophy">🏆</div>
+                    <div className="fanfare-text">
+                      <div className="fanfare-title">Bez chyby! Famózní výkon!</div>
+                      <div className="fanfare-sub">
+                        100 % úspěšnost – fanfára dohrála do posledního tónu.
+                      </div>
+                    </div>
+                  </div>
+                )}
+                <div className="summary-score">
+                  {okCount} / {total} ({pct} %)
+                </div>
+                <p style={{ color: 'var(--text-muted)' }}>
+                  {pct === 100
+                    ? 'Výborně! Čas máš v malíku.'
+                    : pct >= 70
+                      ? 'Skvělá práce, jen pár drobností.'
+                      : 'Ještě to chce potrénovat – zkus cvičení zopakovat.'}
+                </p>
+              </div>
+
+              <div className="summary-list">
+                {results.map((r, i) => (
+                  <div className="summary-item" key={i}>
+                    <div>
+                      <strong>
+                        {i + 1}. {r.task.kind === 'read' ? 'Hodiny' : r.task.prompt} →{' '}
+                        {r.task.answer}
+                      </strong>
+                      {!r.isCorrect && (
+                        <div style={{ color: 'var(--error)', fontSize: '0.82rem' }}>
+                          Tvoje odpověď: {r.chosen}
+                        </div>
+                      )}
+                    </div>
+                    <span className={`summary-badge ${r.isCorrect ? 'ok' : 'err'}`}>
+                      {r.isCorrect ? 'Správně' : 'Chyba'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="actions">
+                <button type="button" className="btn btn-primary" onClick={() => startSession()}>
+                  Spustit znovu
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      </main>
+
+      <footer className="footer">
+        <div>
+          <span>{PAGE_CHANGELOG[0].version}</span> •{' '}
+          <a
+            href="#changelog"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenChangelog(PAGE_CHANGELOG);
+            }}
+          >
+            Changelog
+          </a>
+        </div>
+        <div>© 2026</div>
+      </footer>
+    </>
+  );
+}
