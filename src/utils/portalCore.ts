@@ -54,6 +54,14 @@ export const STORAGE_KEY = 'skolni_portal_data_v1';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v1.3.1',
+    date: '2026-12-26',
+    changes: [
+      'Připraveno nasazení na GitHub Pages (relativní cesty ve Vite/HTML a workflow GitHub Actions s automatickým auditem, kontrolou typů a buildem).',
+      'V okně „Ochrana soukromí & informace“ doplněn poskytovatel hostingu GitHub, Inc. (GitHub Pages) včetně odkazu na zásady soukromí a informace o přenosu technických údajů.',
+    ],
+  },
+  {
     version: 'v1.3.0',
     date: '2026-12-26',
     changes: [

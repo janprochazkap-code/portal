@@ -571,11 +571,20 @@ export default function App() {
           <div className="info-section">
             <h4>Technické záznamy hostingu</h4>
             <p>
-              Při načtení stránky může budoucí poskytovatel hostingu zpracovávat běžné technické
-              údaje nezbytné pro doručení webu a zabezpečení provozu (např. IP adresu, čas
-              přístupu či typ prohlížeče) v souladu se svými zásadami ochrany soukromí. Konkrétní
-              poskytovatel hostingu a případný přenos technických údajů mimo EHP budou doplněny
-              při ostrém nasazení webu.
+              Web je hostován na službě <strong>GitHub Pages</strong> provozované společností{' '}
+              <strong>GitHub, Inc.</strong> Při načtení stránky může poskytovatel hostingu
+              zpracovávat běžné technické údaje nezbytné pro doručení webu a zabezpečení provozu
+              (např. IP adresu, čas přístupu či typ prohlížeče), přičemž může docházet k jejich
+              přenosu mimo Evropský hospodářský prostor (do USA) na základě standardních
+              smluvních doložek či rámce EU–US Data Privacy Framework. Podrobnosti najdete v{' '}
+              <a
+                href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                zásadách ochrany soukromí GitHubu
+              </a>
+              .
             </p>
           </div>
 
