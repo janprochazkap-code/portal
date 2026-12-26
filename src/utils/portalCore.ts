@@ -54,6 +54,14 @@ export const STORAGE_KEY = 'skolni_portal_data_v1';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v1.3.2',
+    date: '2026-12-26',
+    changes: [
+      'Opraven pád instalace balíčků při buildu na GitHub Actions (odstraněna konfliktní nepoužívaná závislost esbuild@^0.25.0, která kolidovala s Vite 8).',
+      'Relativní cesta base: "./" se nyní používá pouze pro produkční build (GitHub Pages), zatímco vývojový náhled používá "/".',
+    ],
+  },
+  {
     version: 'v1.3.1',
     date: '2026-12-26',
     changes: [
