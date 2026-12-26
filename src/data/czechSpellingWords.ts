@@ -41,7 +41,7 @@ export const CZECH_SPELLING_WORDS: SpellingWord[] = [
   { category: 's_z', before: '', after: 'balit', ans: 's', choices: ['s', 'z'], sentence: 'Musím si _balit batoh na výlet.', hint: 'Předpona „s-“ znamená dohromady (dát věci k sobě).' },
   { category: 's_z', before: '', after: 'tratit', ans: 'z', choices: ['s', 'z'], sentence: 'Dávej pozor, ať ne_tratíš klíče.', hint: 'Předpona „z-“ vyjadřuje změnu stavu nebo dokončení děje.' },
   { category: 's_z', before: '', after: 'bourat', ans: 'z', choices: ['s', 'z'], sentence: 'Starý dům museli _bourat.', hint: 'Dokončení děje → předpona „z-“.' },
-  { category: 's_z', before: '', after: 'klouznout', ans: 's', choices: ['s', 'z'], sentence: 'Sníh začal _klouzávat ze střechy.', hint: 'Pohyb shora dolů → předpona „s-“.' },
+  { category: 's_z', before: '', after: 'klouznout', ans: 's', choices: ['s', 'z'], sentence: 'Sníh může _klouznout ze střechy.', hint: 'Pohyb shora dolů → předpona „s-“.' },
   { category: 's_z', before: '', after: 'lézt', ans: 's', choices: ['s', 'z'], sentence: 'Kočka pomalu _lezla ze stromu.', hint: 'Pohyb shora dolů → předpona „s-“.' },
   { category: 's_z', before: '', after: 'jednotit', ans: 's', choices: ['s', 'z'], sentence: 'Chceme _jednotit pravidla hry.', hint: 'Směrem dohromady → předpona „s-“.' },
   { category: 's_z', before: '', after: 'pomalit', ans: 'z', choices: ['s', 'z'], sentence: 'Před zatáčkou musíme _pomalit.', hint: 'Změna stavu (stát se pomalejším) → předpona „z-“.' },

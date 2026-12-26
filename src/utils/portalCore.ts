@@ -54,6 +54,28 @@ export const STORAGE_KEY = 'skolni_portal_data_v1';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v1.3.4',
+    date: '2026-12-26',
+    changes: [
+      'Důkladná kontrola všech her a dat (244 vyjmenovaných slov, 74 pravopisných položek, 14 krajů, 77 okresů a všechny matematické generátory).',
+      'Vyjmenovaná slova: opraveno umývadlo → umyvadlo, nahrazeny chybné/nečeské tvary (bíť, pytlář, proschlý, zaschnout, oschlý, odzývat se, zazývat), opravena nápověda u syrovátky a několik vět.',
+      'Pravopisný trenažér: sjednocen tvar u sklouznout a doplněna nápověda pro předložky s/z.',
+      'Kraje ČR a Okresní města: v režimu město → kraj/okres se už nenabízí matoucí možnost „Hlavní město Praha“ jako chybná odpověď.',
+      'Sčítání/odčítání a Násobení/dělení: čísla 1, 2, 3 jsou nyní při jakémkoli částečném výběru skutečně zahrnuta i v generování příkladů (nejen při 0–1 vybraném čísle), přesně podle popisku pod tlačítkem Ověřit.',
+      'Hodiny a čas: zpřesněno ověření formátu (0:00–23:59, 24:00), kontrola překlepů bez falešného započítání chyby a přesnější popis malé ručičky.',
+      'Zlomky a Zaokrouhlování: vyřazeny triviální úlohy (součet 1/1 a už zaokrouhlená čísla).',
+    ],
+  },
+  {
+    version: 'v1.3.3',
+    date: '2026-12-26',
+    changes: [
+      'Na stránce Statistiky přidáno tlačítko Resetovat statistiky s potvrzením.',
+      'Prázdné ukazatele úspěšnosti ve statistikách se nyní zobrazují neutrálně (—) místo zelených 0 %.',
+      'Sjednoceno a vycentrováno zarovnání lišty s výběrem délky testu, písmen a režimů ve všech hrách (včetně Zlomků).',
+    ],
+  },
+  {
     version: 'v1.3.2',
     date: '2026-12-26',
     changes: [
@@ -323,6 +345,13 @@ export const resolvePortalMistake = (id: string) => {
 export const clearPortalMistakes = () => {
   const state = loadPortalState();
   state.mistakes = [];
+  savePortalState(state);
+  return state;
+};
+
+export const resetPortalStats = (): PortalStorageState => {
+  const state = loadPortalState();
+  state.stats = {};
   savePortalState(state);
   return state;
 };

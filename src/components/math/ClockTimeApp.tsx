@@ -64,7 +64,8 @@ const normalizeTime = (raw: string): string | null => {
   if (!m) return null;
   const h = Number(m[1]);
   const min = Number(m[2]);
-  if (h < 1 || h > 24 || min < 0 || min > 59) return null;
+  if (min < 0 || min > 59) return null;
+  if (h < 0 || h > 24 || (h === 24 && min !== 0)) return null;
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}:${pad2(min)}`;
 };
@@ -75,6 +76,11 @@ function generateTask(mode: ClockMode): ClockTask {
     const hour = randInt(1, 12);
     const minute = randInt(0, 11) * 5;
     const ans = `${hour}:${pad2(minute)}`;
+    const nextHour = hour === 12 ? 1 : hour + 1;
+    const hourDesc =
+      minute === 0
+        ? `ukazuje přesně na ${hour}`
+        : `je mezi ${hour} a ${nextHour}`;
     return {
       kind: 'read',
       subtitle: 'Kolik je hodin? (zapiš ve tvaru H:MM, např. 3:15)',
@@ -82,7 +88,7 @@ function generateTask(mode: ClockMode): ClockTask {
       hour,
       minute,
       answer: ans,
-      explain: `Malá ručička ukazuje na ${hour} a velká na ${minute} minut → ${ans}.`,
+      explain: `Malá ručička ${hourDesc} a velká ukazuje na ${minute} minut → ${ans}.`,
       placeholder: 'např. 3:15',
     };
   }
@@ -232,11 +238,26 @@ export function ClockTimeApp({
     let isCorrect = false;
     if (current.kind === 'read') {
       const normUser = normalizeTime(raw);
-      isCorrect = normUser !== null && normUser === current.answer;
+      if (normUser === null) {
+        setFeedback({
+          ok: false,
+          text: 'Zapiš čas ve tvaru H:MM (např. 3:15 nebo 15:15).',
+        });
+        return;
+      }
+      isCorrect = normUser === current.answer;
     } else {
-      const nUser = Number(raw.replace(',', '.'));
+      const cleaned = raw.replace(/\s*min(ut|uty|\.)?$/i, '').replace(',', '.');
+      const nUser = Number(cleaned);
+      if (!cleaned || !Number.isFinite(nUser) || nUser < 0) {
+        setFeedback({
+          ok: false,
+          text: 'Zadej kladný počet minut (např. 45).',
+        });
+        return;
+      }
       const nAns = Number(current.answer);
-      isCorrect = Number.isFinite(nUser) && Math.abs(nUser - nAns) < 1e-6;
+      isCorrect = Math.abs(nUser - nAns) < 1e-6;
     }
 
     setStage('checked');

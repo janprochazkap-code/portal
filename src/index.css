@@ -234,6 +234,11 @@ body {
   border: 1px solid var(--border);
 }
 
+.btn-danger {
+  background: var(--error);
+  color: #fff;
+}
+
 .stats-wrapper {
   padding-top: 1.5rem;
   border-top: 1px solid var(--border);
@@ -282,6 +287,7 @@ body {
 
 .kpi-value.success { color: var(--success); }
 .kpi-value.error { color: var(--error); }
+.kpi-value.muted { color: var(--text-muted); }
 
 .footer {
   background: var(--surface);
@@ -589,15 +595,18 @@ body {
 .app-toolbar {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
   gap: 0.75rem;
-  margin-bottom: 1rem;
+  max-width: 46rem;
+  margin: 0 auto 1rem;
 }
 
-.toolbar-left {
+.toolbar-left,
+.toolbar-row {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 0.65rem;
 }
@@ -605,6 +614,7 @@ body {
 .panel {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -993,6 +1003,7 @@ body {
 .consonant-panel {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1003,6 +1014,8 @@ body {
 
 .length-panel {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1171,6 +1184,11 @@ body {
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
+}
+
+.stats-status-banner {
+  margin-top: 0;
+  margin-bottom: 1rem;
 }
 
 .stats-kpi-grid {

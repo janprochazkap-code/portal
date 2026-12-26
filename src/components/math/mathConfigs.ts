@@ -402,7 +402,9 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
       const modes = ['10', '100', '1000', 'dec1'];
       const m = mode === 'all' ? modes[randInt(0, modes.length - 1)] : mode;
       if (m === 'dec1') {
-        const n = randInt(10, 999) / 100;
+        let raw = randInt(10, 999);
+        while (raw % 10 === 0) raw = randInt(10, 999);
+        const n = raw / 100;
         const ans = Math.round(n * 10) / 10;
         const formatted = String(ans).replace('.', ',');
         return {
@@ -414,7 +416,8 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
         };
       }
       const step = Number(m);
-      const n = randInt(step, step * 25);
+      let n = randInt(step, step * 25);
+      while (n % step === 0) n = randInt(step, step * 25);
       const ans = Math.round(n / step) * step;
       const label = m === '10' ? 'desítky' : m === '100' ? 'stovky' : 'tisíce';
       const lookAt =

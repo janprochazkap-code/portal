@@ -11,6 +11,7 @@ import {
 interface StatsPageProps {
   portalState: PortalStorageState;
   onBack: () => void;
+  onResetStats: () => void;
   onOpenChangelog: (entries: ChangelogEntry[]) => void;
   onOpenPrivacy: () => void;
 }
@@ -89,12 +90,15 @@ const SUBJECT_FILTER_TABS: { key: SubjectKey; label: string }[] = [
 export function StatsPage({
   portalState,
   onBack,
+  onResetStats,
   onOpenChangelog,
   onOpenPrivacy,
 }: StatsPageProps) {
   const [groupMode, setGroupMode] = useState<GroupMode>('day');
   const [selectedPeriodKey, setSelectedPeriodKey] = useState<string | null>(null);
   const [subjectFilter, setSubjectFilter] = useState<SubjectKey>('all');
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
 
   const today = useMemo(() => {
     const now = new Date();
@@ -266,6 +270,21 @@ export function StatsPage({
 
   const hasAnyStats = totalSum.ok + totalSum.err > 0;
 
+  const handleConfirmReset = () => {
+    onResetStats();
+    setSelectedPeriodKey(null);
+    setConfirmReset(false);
+    setResetDone(true);
+  };
+
+  const renderKpiRate = (bucket: Bucket) => {
+    const count = bucket.ok + bucket.err;
+    if (count === 0) {
+      return <div className="kpi-value muted">—</div>;
+    }
+    return <div className="kpi-value success">{calcRate(bucket.ok, bucket.err)} %</div>;
+  };
+
   return (
     <>
       <header className="header-top">
@@ -275,30 +294,69 @@ export function StatsPage({
           </button>
           <h1 className="app-title">📊 Statistiky</h1>
         </div>
-        <div className="header-controls" />
+        <div className="header-controls">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={!hasAnyStats}
+            onClick={() => {
+              setResetDone(false);
+              setConfirmReset(true);
+            }}
+          >
+            Resetovat statistiky
+          </button>
+        </div>
       </header>
 
       <main className="container">
+        {resetDone && (
+          <div className="privacy-done stats-status-banner" role="status" aria-live="polite">
+            Statistiky byly vynulovány.
+          </div>
+        )}
+
+        {confirmReset && (
+          <div className="privacy-confirm stats-status-banner" role="alert">
+            <p>
+              Opravdu chceš vynulovat všechny uložené statistiky procvičování? Tuto akci nelze
+              vrátit.
+            </p>
+            <div className="privacy-actions">
+              <button type="button" className="btn btn-danger" onClick={handleConfirmReset}>
+                Ano, resetovat statistiky
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setConfirmReset(false)}
+              >
+                Zrušit
+              </button>
+            </div>
+          </div>
+        )}
+
         <section>
           <h2 className="section-title">Celkové statistiky</h2>
           <div className="stats-kpi-grid">
             <div className="kpi-card">
               <div className="kpi-label">Dnes</div>
-              <div className="kpi-value success">{calcRate(todaySum.ok, todaySum.err)} %</div>
+              {renderKpiRate(todaySum)}
               <div className="kpi-sub">
                 Úlohy: {todaySum.ok + todaySum.err} • Chyby: {todaySum.err}
               </div>
             </div>
             <div className="kpi-card">
               <div className="kpi-label">Posledních 7 dní</div>
-              <div className="kpi-value success">{calcRate(weekSum.ok, weekSum.err)} %</div>
+              {renderKpiRate(weekSum)}
               <div className="kpi-sub">
                 Úlohy: {weekSum.ok + weekSum.err} • Chyby: {weekSum.err}
               </div>
             </div>
             <div className="kpi-card">
               <div className="kpi-label">Celkem</div>
-              <div className="kpi-value success">{calcRate(totalSum.ok, totalSum.err)} %</div>
+              {renderKpiRate(totalSum)}
               <div className="kpi-sub">
                 Úlohy: {totalSum.ok + totalSum.err} • Chyby: {totalSum.err}
               </div>

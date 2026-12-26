@@ -294,7 +294,7 @@ export function SpellingTrainerApp({
                   {current.category === 'me_mne'
                     ? 'Zkus si říct příbuzné slovo nebo kořen: pokud je v něm „n“ (např. rozumný, paměť, zapomenout), píše se „mně“; jinak „mě“.'
                     : current.category === 's_z'
-                      ? 'Předpona s- vyjadřuje směr dohromady, dolů nebo z povrchu pryč. Předpona z- vyjadřuje změnu stavu nebo dokončení děje.'
+                      ? 'Předpona s- vyjadřuje směr dohromady, dolů nebo z povrchu pryč; předpona z- změnu stavu nebo dokončení děje. U předložek: 7. pád (s kým/čím) → s, 2. pád (z koho/čeho, odkud) → z.'
                       : 'Po tvrdých souhláskách (h, ch, k, r, d, t, n) píšeme y/ý; po měkkých souhláskách (ž, š, č, ř, c, j, ď, ť, ň) píšeme i/í.'}
                 </div>
               )}

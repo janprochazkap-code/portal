@@ -70,12 +70,20 @@ const formatExpected = (t: FractionTask) =>
 
 function generateAddTask(): FractionTask {
   const denoms = [2, 3, 4, 5, 6, 8, 10, 12];
-  const d1 = denoms[randInt(0, denoms.length - 1)];
-  const d2 = denoms[randInt(0, denoms.length - 1)];
-  const n1 = randInt(1, d1 - 1);
-  const n2 = randInt(1, d2 - 1);
-  const common = (d1 * d2) / gcd(d1, d2);
-  const rawNum = n1 * (common / d1) + n2 * (common / d2);
+  let d1 = 2;
+  let d2 = 3;
+  let n1 = 1;
+  let n2 = 1;
+  let common = 6;
+  let rawNum = 5;
+  do {
+    d1 = denoms[randInt(0, denoms.length - 1)];
+    d2 = denoms[randInt(0, denoms.length - 1)];
+    n1 = randInt(1, d1 - 1);
+    n2 = randInt(1, d2 - 1);
+    common = (d1 * d2) / gcd(d1, d2);
+    rawNum = n1 * (common / d1) + n2 * (common / d2);
+  } while (rawNum % common === 0);
   const expected = simplify(rawNum, common);
   return {
     kind: 'add',

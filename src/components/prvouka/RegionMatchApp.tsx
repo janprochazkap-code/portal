@@ -150,7 +150,7 @@ function buildOptions(data: RegionPair[], item: RegionPair, mode: MatchMode): st
   const isRegionToCity = mode === 'region-to-city';
   const correctVal = isRegionToCity ? item.city : item.region;
   const allValues = Array.from(new Set(data.map((r) => (isRegionToCity ? r.city : r.region)))).filter(
-    (v) => v !== correctVal
+    (v) => v !== correctVal && (isRegionToCity || v !== 'Hlavní město Praha')
   );
   const distractors = shuffle(allValues).slice(0, 3);
   return shuffle([correctVal, ...distractors]);

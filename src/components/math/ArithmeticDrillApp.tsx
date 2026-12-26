@@ -77,12 +77,9 @@ function buildQueue(
 ): DrillQuestion[] {
   const allMode = ALL_TABLES.every((t) => selectedTables.has(t));
   const list = ALL_TABLES.filter((t) => selectedTables.has(t));
-  const tables =
-    list.length === 0
-      ? FALLBACK_TABLES
-      : list.length === 1
-        ? Array.from(new Set([...list, ...FALLBACK_TABLES]))
-        : list;
+  const tables = allMode
+    ? ALL_TABLES
+    : Array.from(new Set([...list, ...FALLBACK_TABLES]));
   const maxRes = maxResult > 0 ? maxResult : 500;
   const queue: DrillQuestion[] = [];
 

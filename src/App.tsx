@@ -30,6 +30,7 @@ import {
   recordPortalMistake,
   recordPortalResult,
   resetAllPortalData,
+  resetPortalStats,
   resolvePortalMistake,
   savePortalState,
   showConfettiLayer,
@@ -121,6 +122,11 @@ export default function App() {
     setConfirmReset(false);
   }, []);
 
+  const handleResetStats = useCallback(() => {
+    const next = resetPortalStats();
+    setPortalState({ ...next });
+  }, []);
+
   const handleResetAllData = useCallback(() => {
     const fresh = resetAllPortalData();
     setPortalState(fresh);
@@ -159,6 +165,7 @@ export default function App() {
         <StatsPage
           portalState={portalState}
           onBack={() => setActiveAppId(null)}
+          onResetStats={handleResetStats}
           onOpenChangelog={handleOpenChangelog}
           onOpenPrivacy={handleOpenPrivacy}
         />
