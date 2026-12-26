@@ -578,28 +578,30 @@ export function FractionsApp({
                 </p>
               </div>
 
-              <table className="result-table">
-                <thead>
-                  <tr>
-                    <th>Zadání</th>
-                    <th>Tvoje odpověď</th>
-                    <th>Správně</th>
-                    <th>Výsledek</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {results.map((r, i) => (
-                    <tr key={i}>
-                      <td>{formatPrompt(r.task)}</td>
-                      <td>{r.userAnswer}</td>
-                      <td>{formatExpected(r.task)}</td>
-                      <td className={r.isCorrect ? 'status-ok' : 'status-err'}>
-                        {r.isCorrect ? 'Správně' : 'Chyba'}
-                      </td>
+              <div className="stats-table-wrap">
+                <table className="result-table">
+                  <thead>
+                    <tr>
+                      <th>Zadání</th>
+                      <th>Tvoje odpověď</th>
+                      <th>Správně</th>
+                      <th>Výsledek</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {results.map((r, i) => (
+                      <tr key={i}>
+                        <td>{formatPrompt(r.task)}</td>
+                        <td>{r.userAnswer}</td>
+                        <td>{formatExpected(r.task)}</td>
+                        <td className={r.isCorrect ? 'status-ok' : 'status-err'}>
+                          {r.isCorrect ? 'Správně' : 'Chyba'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
               <div className="summary-actions">
                 <button

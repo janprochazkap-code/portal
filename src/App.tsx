@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { SpellingTrainerApp } from './components/cestina/SpellingTrainerApp';
 import { VyjmenovanaSlovaApp } from './components/cestina/VyjmenovanaSlovaApp';
 import { ArithmeticDrillApp } from './components/math/ArithmeticDrillApp';
@@ -16,6 +16,8 @@ import {
   APPS,
   CHANGELOG,
   ChangelogEntry,
+  GRADE_GROUPS,
+  GradeKey,
   PortalAppItem,
   PortalMistake,
   PortalStorageState,
@@ -48,6 +50,82 @@ const INTEGRATED_APP_IDS = new Set<string>([
   ...Object.keys(ARITHMETIC_DRILL_CONFIGS),
 ]);
 
+interface GradeRowSegment {
+  key: GradeKey;
+  label: string;
+  totalCount: number;
+  isContinuation: boolean;
+  showHeader: boolean;
+  items: PortalAppItem[];
+}
+
+interface GradeVisualRow {
+  id: string;
+  compactTop: boolean;
+  segments: GradeRowSegment[];
+}
+
+const computeGridCols = (containerWidth: number): number => {
+  const rootFs =
+    typeof window !== 'undefined'
+      ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+      : 16;
+  const minCard = 17 * rootFs;
+  const gap = 1 * rootFs;
+  return Math.max(1, Math.min(3, Math.floor((containerWidth + gap) / (minCard + gap))));
+};
+
+const buildGradeRows = (
+  groups: { key: GradeKey; label: string; items: PortalAppItem[] }[],
+  cols: number
+): GradeVisualRow[] => {
+  const flat: { item: PortalAppItem; key: GradeKey; label: string; totalCount: number }[] = [];
+  for (const g of groups) {
+    for (const item of g.items) {
+      flat.push({ item, key: g.key, label: g.label, totalCount: g.items.length });
+    }
+  }
+
+  const rows: GradeVisualRow[] = [];
+  const seenGrades = new Set<GradeKey>();
+  let prevFullRowGrade: GradeKey | null = null;
+
+  for (let i = 0; i < flat.length; i += cols) {
+    const slice = flat.slice(i, i + cols);
+    const segments: GradeRowSegment[] = [];
+
+    for (const entry of slice) {
+      const last = segments[segments.length - 1];
+      if (last && last.key === entry.key) {
+        last.items.push(entry.item);
+      } else {
+        const isContinuation = seenGrades.has(entry.key);
+        const showHeader = !isContinuation || prevFullRowGrade !== entry.key;
+        segments.push({
+          key: entry.key,
+          label: entry.label,
+          totalCount: entry.totalCount,
+          isContinuation,
+          showHeader,
+          items: [entry.item],
+        });
+        seenGrades.add(entry.key);
+      }
+    }
+
+    const compactTop = segments.length === 1 && !segments[0].showHeader;
+    rows.push({
+      id: `${i}-${segments.map((s) => `${s.key}:${s.items.length}`).join('-')}`,
+      compactTop,
+      segments,
+    });
+
+    prevFullRowGrade = segments.length === 1 ? segments[0].key : null;
+  }
+
+  return rows;
+};
+
 export default function App() {
   const [portalState, setPortalState] = useState<PortalStorageState>(() => loadPortalState());
   const [activeSubject, setActiveSubject] = useState<SubjectKey>('all');
@@ -58,10 +136,32 @@ export default function App() {
   const [resetDone, setResetDone] = useState(false);
   const [unattachedApp, setUnattachedApp] = useState<PortalAppItem | null>(null);
   const [showFanfareBanner, setShowFanfareBanner] = useState(false);
+  const gridContainerRef = useRef<HTMLDivElement | null>(null);
+  const [gridCols, setGridCols] = useState<number>(() =>
+    typeof window !== 'undefined' ? computeGridCols(Math.min(window.innerWidth - 48, 1104)) : 3
+  );
 
   useEffect(() => {
     applyDocumentScale(portalState.scale || 100);
   }, [portalState.scale]);
+
+  useEffect(() => {
+    const el = gridContainerRef.current;
+    if (!el) return;
+    const update = () => {
+      if (el.clientWidth > 0) {
+        setGridCols(computeGridCols(el.clientWidth));
+      }
+    };
+    update();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(update);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [activeSubject, activeAppId, portalState.scale]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -152,6 +252,13 @@ export default function App() {
 
   const filteredApps =
     activeSubject === 'all' ? APPS : APPS.filter((a) => a.subject === activeSubject);
+
+  const groupedApps = GRADE_GROUPS.map((group) => ({
+    ...group,
+    items: filteredApps.filter((a) => a.grade === group.key),
+  })).filter((group) => group.items.length > 0);
+
+  const gradeRows = buildGradeRows(groupedApps, gridCols);
 
   const modalOpen = Boolean(changelogEntries || privacyOpen || unattachedApp);
 
@@ -355,40 +462,84 @@ export default function App() {
               {TITLES[activeSubject] || 'Předmět'}
             </h2>
 
-            <section className="apps-grid" id="appsGrid">
-              {filteredApps.length === 0 ? (
+            {filteredApps.length === 0 ? (
+              <section className="apps-grid" id="appsGrid">
                 <div className="empty-state">
                   V sekci <strong>{TITLES[activeSubject]}</strong> zatím nejsou žádné přidané
                   aplikace.
                 </div>
-              ) : (
-                filteredApps.map((app) => (
-                  <article className="app-card" key={app.id}>
-                    <div className="app-card-header">
-                      <div>
-                        <div className="app-category">{TITLES[app.subject] || app.subject}</div>
-                        <strong>{app.title}</strong>
-                      </div>
-                      <span className="badge">{app.ready ? 'Dostupné' : 'Připravujeme'}</span>
-                    </div>
-                    <p>{app.desc}</p>
-                    {app.ready ? (
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={() => handleLaunchApp(app)}
+              </section>
+            ) : (
+              <div className="grade-sections" id="appsGrid" ref={gridContainerRef}>
+                {gradeRows.map((row) => (
+                  <div
+                    className={`grade-row${row.compactTop ? ' grade-row-compact' : ''}`}
+                    key={row.id}
+                    style={{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }}
+                  >
+                    {row.segments.map((seg) => (
+                      <section
+                        className="grade-segment"
+                        key={`${row.id}-${seg.key}`}
+                        style={{ gridColumn: `span ${seg.items.length}` }}
                       >
-                        Spustit
-                      </button>
-                    ) : (
-                      <button type="button" className="btn btn-secondary" disabled>
-                        Nedostupné
-                      </button>
-                    )}
-                  </article>
-                ))
-              )}
-            </section>
+                        {seg.showHeader && (
+                          <h3 className="grade-group-title">
+                            {seg.isContinuation ? (
+                              <>
+                                <span className="grade-group-label-cont">{seg.label}</span>
+                                <span className="grade-group-count">(pokr.)</span>
+                              </>
+                            ) : (
+                              <>
+                                {seg.label}{' '}
+                                <span className="grade-group-count">({seg.totalCount})</span>
+                              </>
+                            )}
+                          </h3>
+                        )}
+                        <div
+                          className="grade-segment-grid"
+                          style={{
+                            gridTemplateColumns: `repeat(${seg.items.length}, minmax(0, 1fr))`,
+                          }}
+                        >
+                          {seg.items.map((app) => (
+                            <article className="app-card" key={app.id}>
+                              <div className="app-card-header">
+                                <div>
+                                  <div className="app-category">
+                                    {TITLES[app.subject] || app.subject}
+                                  </div>
+                                  <strong>{app.title}</strong>
+                                </div>
+                                <span className="badge">
+                                  {app.ready ? 'Dostupné' : 'Připravujeme'}
+                                </span>
+                              </div>
+                              <p>{app.desc}</p>
+                              {app.ready ? (
+                                <button
+                                  type="button"
+                                  className="btn btn-primary"
+                                  onClick={() => handleLaunchApp(app)}
+                                >
+                                  Spustit
+                                </button>
+                              ) : (
+                                <button type="button" className="btn btn-secondary" disabled>
+                                  Nedostupné
+                                </button>
+                              )}
+                            </article>
+                          ))}
+                        </div>
+                      </section>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
 
             <section className={`reparat-card${mistakes.length === 0 ? ' clean' : ''}`}>
               <div className="reparat-info">

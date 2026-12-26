@@ -4,9 +4,12 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
+export type GradeKey = '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | 'ostatni';
+
 export interface PortalAppItem {
   id: string;
   subject: Exclude<SubjectKey, 'all'>;
+  grade: GradeKey;
   title: string;
   desc: string;
   url: string;
@@ -53,6 +56,31 @@ export interface SummaryStats {
 export const STORAGE_KEY = 'skolni_portal_data_v1';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.3.7',
+    date: '2026-12-26',
+    changes: [
+      'Doplněny chybějící styly pro výsledkové tabulky (.result-table), barevné zvýraznění správných/chybných hodnot (.status-ok / .status-err) a vycentrování tlačítka v souhrnu Zlomků (.summary-actions).',
+      'Tabulka výsledků ve Zlomcích obalena do posuvného kontejneru pro přehledné zobrazení na mobilních telefonech.',
+    ],
+  },
+  {
+    version: 'v1.3.6',
+    date: '2026-12-26',
+    changes: [
+      'Stránka Statistiky nyní podporuje filtrování podle ročníků (přehledy Dnes / 7 dní / Celkem, graf po dnech a týdnech i tabulka úkolů).',
+      'Tabulka Podle jednotlivých úkolů je rozdělena podle ročníků včetně souhrnných klikacích řádků pro každý ročník.',
+    ],
+  },
+  {
+    version: 'v1.3.5',
+    date: '2026-12-26',
+    changes: [
+      'Všechny úlohy na hlavní stránce jsou nyní v každé kategorii rozděleny podle ročníků ZŠ (3., 4., 5., 7., 8. ročník).',
+      'Úloha Okresní města je zařazena do skupiny Ostatní.',
+      'Poloprázdné řádky se automaticky doplňují hned následujícím ročníkem (úspora místa na obrazovce při zachování pořadí ročníků).',
+    ],
+  },
   {
     version: 'v1.3.4',
     date: '2026-12-26',
@@ -220,23 +248,49 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
 ];
 
+export const GRADE_GROUPS: { key: GradeKey; label: string }[] = [
+  { key: '1', label: '1. ročník' },
+  { key: '2', label: '2. ročník' },
+  { key: '3', label: '3. ročník' },
+  { key: '4', label: '4. ročník' },
+  { key: '5', label: '5. ročník' },
+  { key: '6', label: '6. ročník' },
+  { key: '7', label: '7. ročník' },
+  { key: '8', label: '8. ročník' },
+  { key: '9', label: '9. ročník' },
+  { key: 'ostatni', label: 'Ostatní' },
+];
+
+export const GRADE_LABELS: Record<GradeKey, string> = {
+  '1': '1. ročník',
+  '2': '2. ročník',
+  '3': '3. ročník',
+  '4': '4. ročník',
+  '5': '5. ročník',
+  '6': '6. ročník',
+  '7': '7. ročník',
+  '8': '8. ročník',
+  '9': '9. ročník',
+  ostatni: 'Ostatní',
+};
+
 export const APPS: PortalAppItem[] = [
-  { id: 'math_zlomky', subject: 'matematika', title: '🍕 Zlomky', desc: 'Sčítání, odčítání, krácení a smíšená čísla.', url: 'apps/matematika/zlomky.html', ready: true },
-  { id: 'math_porovnani_zlomku', subject: 'matematika', title: '⚖️ Porovnávání zlomků', desc: 'Znaménka <, >, = a převod na desetinná čísla.', url: 'apps/matematika/porovnavani-zlomku.html', ready: true },
-  { id: 'math_procenta', subject: 'matematika', title: '💯 Procenta a zlomky', desc: 'Procento z čísla i převody mezi zlomkem a %.', url: 'apps/matematika/procenta.html', ready: true },
-  { id: 'math_nasobeni_deleni', subject: 'matematika', title: '✖️ Násobení a dělení', desc: 'Násobení a dělení s rychlým ověřením.', url: 'apps/matematika/nasobeni-deleni.html', ready: true },
-  { id: 'math_scitani', subject: 'matematika', title: '➕ Sčítání a odčítání', desc: 'Sčítání a odčítání s rychlým ověřením.', url: 'apps/matematika/scitani.html', ready: true },
-  { id: 'math_poradi_operaci', subject: 'matematika', title: '🧮 Pořadí operací', desc: 'Přednost násobení, dělení a závorek krok za krokem.', url: 'apps/matematika/poradi-operaci.html', ready: true },
-  { id: 'math_zaokrouhlovani', subject: 'matematika', title: '🔢 Zaokrouhlování čísel', desc: 'Desítky, stovky, tisíce a desetinná místa.', url: 'apps/matematika/zaokrouhlovani.html', ready: true },
-  { id: 'math_prevody', subject: 'matematika', title: '📏 Jednotky a převody', desc: 'Délka, hmotnost a čas s přesnými převody.', url: 'apps/matematika/prevody-jednotek.html', ready: true },
-  { id: 'math_hodiny', subject: 'matematika', title: '🕒 Hodiny a čas', desc: 'Čtení analogových hodin a časové intervaly.', url: 'apps/matematika/hodiny.html', ready: true },
-  { id: 'math_obsah_obvod', subject: 'matematika', title: '📐 Obsah a obvod', desc: 'Čtverec a obdélník s rychlým výpočtem.', url: 'apps/matematika/obsah-obvod.html', ready: true },
-  { id: 'math_mocniny', subject: 'matematika', title: '²√ Mocniny a odmocniny', desc: 'Druhé a třetí mocniny a malé odmocniny.', url: 'apps/matematika/mocniny-odmocniny.html', ready: true },
-  { id: 'math_rimske', subject: 'matematika', title: '🏛️ Římské číslice', desc: 'Převody mezi římskými a arabskými čísly.', url: 'apps/matematika/rimske.html', ready: true },
-  { id: 'cz_vyjmenovana', subject: 'cestina', title: '📖 Vyjmenovaná slova', desc: 'Procvičování po všech souhláskách.', url: 'apps/cestina/vyjmenovana-slova.html', ready: true },
-  { id: 'cz_pravopis', subject: 'cestina', title: '✍️ Pravopisný trenažér', desc: 'Mě/mně, předpony s/z a tvrdé/měkké i/y.', url: 'apps/cestina/pravopis.html', ready: true },
-  { id: 'prv_map', subject: 'prvouka', title: '🗺️ Kraje ČR', desc: 'Přiřazování krajských měst.', url: 'apps/prvouka/kraje.html', ready: true },
-  { id: 'prv_districts', subject: 'prvouka', title: '🏙️ Okresní města', desc: 'Přiřazování okresních měst.', url: 'apps/prvouka/okresy.html', ready: true },
+  { id: 'math_zlomky', subject: 'matematika', grade: '7', title: '🍕 Zlomky', desc: 'Sčítání, odčítání, krácení a smíšená čísla.', url: 'apps/matematika/zlomky.html', ready: true },
+  { id: 'math_porovnani_zlomku', subject: 'matematika', grade: '7', title: '⚖️ Porovnávání zlomků', desc: 'Znaménka <, >, = a převod na desetinná čísla.', url: 'apps/matematika/porovnavani-zlomku.html', ready: true },
+  { id: 'math_procenta', subject: 'matematika', grade: '7', title: '💯 Procenta a zlomky', desc: 'Procento z čísla i převody mezi zlomkem a %.', url: 'apps/matematika/procenta.html', ready: true },
+  { id: 'math_nasobeni_deleni', subject: 'matematika', grade: '4', title: '✖️ Násobení a dělení', desc: 'Násobení a dělení s rychlým ověřením.', url: 'apps/matematika/nasobeni-deleni.html', ready: true },
+  { id: 'math_scitani', subject: 'matematika', grade: '3', title: '➕ Sčítání a odčítání', desc: 'Sčítání a odčítání s rychlým ověřením.', url: 'apps/matematika/scitani.html', ready: true },
+  { id: 'math_poradi_operaci', subject: 'matematika', grade: '4', title: '🧮 Pořadí operací', desc: 'Přednost násobení, dělení a závorek krok za krokem.', url: 'apps/matematika/poradi-operaci.html', ready: true },
+  { id: 'math_zaokrouhlovani', subject: 'matematika', grade: '4', title: '🔢 Zaokrouhlování čísel', desc: 'Desítky, stovky, tisíce a desetinná místa.', url: 'apps/matematika/zaokrouhlovani.html', ready: true },
+  { id: 'math_prevody', subject: 'matematika', grade: '5', title: '📏 Jednotky a převody', desc: 'Délka, hmotnost a čas s přesnými převody.', url: 'apps/matematika/prevody-jednotek.html', ready: true },
+  { id: 'math_hodiny', subject: 'matematika', grade: '4', title: '🕒 Hodiny a čas', desc: 'Čtení analogových hodin a časové intervaly.', url: 'apps/matematika/hodiny.html', ready: true },
+  { id: 'math_obsah_obvod', subject: 'matematika', grade: '5', title: '📐 Obsah a obvod', desc: 'Čtverec a obdélník s rychlým výpočtem.', url: 'apps/matematika/obsah-obvod.html', ready: true },
+  { id: 'math_mocniny', subject: 'matematika', grade: '8', title: '²√ Mocniny a odmocniny', desc: 'Druhé a třetí mocniny a malé odmocniny.', url: 'apps/matematika/mocniny-odmocniny.html', ready: true },
+  { id: 'math_rimske', subject: 'matematika', grade: '5', title: '🏛️ Římské číslice', desc: 'Převody mezi římskými a arabskými čísly.', url: 'apps/matematika/rimske.html', ready: true },
+  { id: 'cz_vyjmenovana', subject: 'cestina', grade: '3', title: '📖 Vyjmenovaná slova', desc: 'Procvičování po všech souhláskách.', url: 'apps/cestina/vyjmenovana-slova.html', ready: true },
+  { id: 'cz_pravopis', subject: 'cestina', grade: '4', title: '✍️ Pravopisný trenažér', desc: 'Mě/mně, předpony s/z a tvrdé/měkké i/y.', url: 'apps/cestina/pravopis.html', ready: true },
+  { id: 'prv_map', subject: 'prvouka', grade: '4', title: '🗺️ Kraje ČR', desc: 'Přiřazování krajských měst.', url: 'apps/prvouka/kraje.html', ready: true },
+  { id: 'prv_districts', subject: 'prvouka', grade: 'ostatni', title: '🏙️ Okresní města', desc: 'Přiřazování okresních měst.', url: 'apps/prvouka/okresy.html', ready: true },
 ];
 
 export const SUBJECT_TABS: { key: SubjectKey; label: string }[] = [

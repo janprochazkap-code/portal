@@ -3,6 +3,9 @@ import {
   APPS,
   CHANGELOG,
   ChangelogEntry,
+  GRADE_GROUPS,
+  GRADE_LABELS,
+  GradeKey,
   PortalStorageState,
   SubjectKey,
   TITLES,
@@ -87,6 +90,8 @@ const SUBJECT_FILTER_TABS: { key: SubjectKey; label: string }[] = [
   { key: 'prvouka', label: 'Prvouka' },
 ];
 
+const ACTIVE_GRADE_TABS = GRADE_GROUPS.filter((g) => APPS.some((a) => a.grade === g.key));
+
 export function StatsPage({
   portalState,
   onBack,
@@ -97,6 +102,7 @@ export function StatsPage({
   const [groupMode, setGroupMode] = useState<GroupMode>('day');
   const [selectedPeriodKey, setSelectedPeriodKey] = useState<string | null>(null);
   const [subjectFilter, setSubjectFilter] = useState<SubjectKey>('all');
+  const [gradeFilter, setGradeFilter] = useState<'all' | GradeKey>('all');
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetDone, setResetDone] = useState(false);
 
@@ -121,12 +127,24 @@ export function StatsPage({
 
   const userStats = portalState.stats[portalState.profile || 'Žák'] || {};
 
+  const hasAnyStatsOverall = useMemo(() => {
+    return Object.values(userStats).some(
+      (appStat) => (appStat.total?.ok || 0) + (appStat.total?.err || 0) > 0
+    );
+  }, [userStats]);
+
+  const activeGradeAppIds = useMemo(() => {
+    if (gradeFilter === 'all') return null;
+    return new Set(APPS.filter((a) => a.grade === gradeFilter).map((a) => a.id));
+  }, [gradeFilter]);
+
   const { dayBuckets, weekBuckets, last14Days, last8Weeks, todaySum, weekSum, totalSum } = useMemo(() => {
     const dMap = new Map<string, Bucket>();
     const wMap = new Map<string, Bucket>();
     const totalAcc: Bucket = { ok: 0, err: 0 };
 
-    Object.values(userStats).forEach((appStat) => {
+    Object.entries(userStats).forEach(([appId, appStat]) => {
+      if (activeGradeAppIds && !activeGradeAppIds.has(appId)) return;
       totalAcc.ok += appStat.total.ok;
       totalAcc.err += appStat.total.err;
       Object.entries(appStat.daily || {}).forEach(([dayKey, b]) => {
@@ -178,7 +196,7 @@ export function StatsPage({
       weekSum: wSum,
       totalSum: totalAcc,
     };
-  }, [userStats, today, todayKey, currentWeekKey]);
+  }, [userStats, activeGradeAppIds, today, todayKey, currentWeekKey]);
 
   const chartSeries = useMemo(() => {
     const keys = groupMode === 'day' ? last14Days : last8Weeks;
@@ -214,8 +232,11 @@ export function StatsPage({
   const maxChartTotal = Math.max(1, ...chartSeries.map((item) => item.total));
 
   const perAppRows = useMemo(() => {
-    const filteredApps =
-      subjectFilter === 'all' ? APPS : APPS.filter((a) => a.subject === subjectFilter);
+    const filteredApps = APPS.filter(
+      (a) =>
+        (subjectFilter === 'all' || a.subject === subjectFilter) &&
+        (gradeFilter === 'all' || a.grade === gradeFilter)
+    );
 
     return filteredApps
       .map((app) => {
@@ -253,7 +274,24 @@ export function StatsPage({
         };
       })
       .sort((a, b) => b.total - a.total || a.app.title.localeCompare(b.app.title, 'cs'));
-  }, [subjectFilter, userStats, selectedPeriodKey, groupMode]);
+  }, [subjectFilter, gradeFilter, userStats, selectedPeriodKey, groupMode]);
+
+  const groupedAppRows = useMemo(() => {
+    return ACTIVE_GRADE_TABS.map((grade) => {
+      const items = perAppRows.filter((row) => row.app.grade === grade.key);
+      const ok = items.reduce((sum, r) => sum + r.ok, 0);
+      const err = items.reduce((sum, r) => sum + r.err, 0);
+      const total = ok + err;
+      return {
+        ...grade,
+        items,
+        ok,
+        err,
+        total,
+        rate: calcRate(ok, err),
+      };
+    }).filter((group) => group.items.length > 0);
+  }, [perAppRows]);
 
   const activePeriodLabel = selectedPeriodKey
     ? groupMode === 'day'
@@ -298,7 +336,7 @@ export function StatsPage({
           <button
             type="button"
             className="btn btn-secondary"
-            disabled={!hasAnyStats}
+            disabled={!hasAnyStatsOverall}
             onClick={() => {
               setResetDone(false);
               setConfirmReset(true);
@@ -338,7 +376,31 @@ export function StatsPage({
         )}
 
         <section>
-          <h2 className="section-title">Celkové statistiky</h2>
+          <div className="stats-section-header">
+            <h2 className="section-title" style={{ marginBottom: 0 }}>
+              Celkové statistiky
+              {gradeFilter !== 'all' ? ` • ${GRADE_LABELS[gradeFilter]}` : ''}
+            </h2>
+            <div className="panel" role="group" aria-label="Filtr podle ročníku">
+              <button
+                type="button"
+                className={`opt-btn${gradeFilter === 'all' ? ' active' : ''}`}
+                onClick={() => setGradeFilter('all')}
+              >
+                Vše
+              </button>
+              {ACTIVE_GRADE_TABS.map((g) => (
+                <button
+                  key={g.key}
+                  type="button"
+                  className={`opt-btn${gradeFilter === g.key ? ' active' : ''}`}
+                  onClick={() => setGradeFilter(g.key)}
+                >
+                  {g.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="stats-kpi-grid">
             <div className="kpi-card">
               <div className="kpi-label">Dnes</div>
@@ -481,7 +543,9 @@ export function StatsPage({
             <div className="stats-empty">
               {hasAnyStats
                 ? 'V tomto období zatím nejsou žádné záznamy.'
-                : 'Zatím nemáš uložené žádné výsledky. Spusť libovolné cvičení a tvoje statistiky se tu hned objeví.'}
+                : gradeFilter !== 'all' && hasAnyStatsOverall
+                  ? `Pro ${GRADE_LABELS[gradeFilter]} zatím nejsou uložené žádné výsledky.`
+                  : 'Zatím nemáš uložené žádné výsledky. Spusť libovolné cvičení a tvoje statistiky se tu hned objeví.'}
             </div>
           )}
         </section>
@@ -523,47 +587,94 @@ export function StatsPage({
             </div>
           </div>
 
-          <div className="stats-table-wrap">
-            <table className="result-table">
-              <thead>
-                <tr>
-                  <th>Úkol</th>
-                  <th>Úlohy</th>
-                  <th>Správně</th>
-                  <th>Chyby</th>
-                  <th>Úspěšnost</th>
-                </tr>
-              </thead>
-              <tbody>
-                {perAppRows.map((row) => (
-                  <tr key={row.app.id}>
-                    <td>
-                      <div className="stats-app-cat">{TITLES[row.app.subject]}</div>
-                      <div className="stats-app-name">{row.app.title}</div>
-                    </td>
-                    <td>{row.total}</td>
-                    <td className={row.ok > 0 ? 'status-ok' : ''}>{row.ok}</td>
-                    <td className={row.err > 0 ? 'status-err' : ''}>{row.err}</td>
-                    <td>
-                      {row.total > 0 ? (
-                        <div className="stats-rate-cell">
-                          <span>{row.rate} %</span>
-                          <div className="stats-mini-bar" aria-hidden="true">
-                            <div
-                              className="stats-mini-fill"
-                              style={{ width: `${row.rate}%` }}
-                            />
-                          </div>
-                        </div>
-                      ) : (
-                        <span style={{ color: 'var(--text-muted)' }}>—</span>
-                      )}
-                    </td>
+          {perAppRows.length === 0 ? (
+            <div className="stats-empty">
+              Pro zvolenou kombinaci filtrů (předmět a ročník) nejsou žádné úlohy.{' '}
+              <button
+                type="button"
+                className="stats-clear-btn"
+                onClick={() => {
+                  setSubjectFilter('all');
+                  setGradeFilter('all');
+                }}
+              >
+                Zrušit filtry
+              </button>
+            </div>
+          ) : (
+            <div className="stats-table-wrap">
+              <table className="result-table">
+                <thead>
+                  <tr>
+                    <th>Úkol</th>
+                    <th>Úlohy</th>
+                    <th>Správně</th>
+                    <th>Chyby</th>
+                    <th>Úspěšnost</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {groupedAppRows.flatMap((group) => {
+                    const headerRow =
+                      gradeFilter === 'all' ? (
+                        <tr
+                          key={`grade-${group.key}`}
+                          className="stats-grade-row stats-row-clickable"
+                          onClick={() => setGradeFilter(group.key)}
+                          title={`Filtrovat statistiky na ${group.label}`}
+                        >
+                          <td>
+                            {group.label}
+                            <span className="stats-grade-count">({group.items.length})</span>
+                          </td>
+                          <td>{group.total}</td>
+                          <td className={group.ok > 0 ? 'status-ok' : ''}>{group.ok}</td>
+                          <td className={group.err > 0 ? 'status-err' : ''}>{group.err}</td>
+                          <td>
+                            {group.total > 0 ? (
+                              `${group.rate} %`
+                            ) : (
+                              <span style={{ color: 'var(--text-muted)' }}>—</span>
+                            )}
+                          </td>
+                        </tr>
+                      ) : null;
+
+                    const itemRows = group.items.map((row) => (
+                      <tr key={row.app.id}>
+                        <td>
+                          <div className="stats-app-cat">
+                            {TITLES[row.app.subject]} • {GRADE_LABELS[row.app.grade]}
+                          </div>
+                          <div className="stats-app-name">{row.app.title}</div>
+                        </td>
+                        <td>{row.total}</td>
+                        <td className={row.ok > 0 ? 'status-ok' : ''}>{row.ok}</td>
+                        <td className={row.err > 0 ? 'status-err' : ''}>{row.err}</td>
+                        <td>
+                          {row.total > 0 ? (
+                            <div className="stats-rate-cell">
+                              <span>{row.rate} %</span>
+                              <div className="stats-mini-bar" aria-hidden="true">
+                                <div
+                                  className="stats-mini-fill"
+                                  style={{ width: `${row.rate}%` }}
+                                />
+                              </div>
+                            </div>
+                          ) : (
+                            <span style={{ color: 'var(--text-muted)' }}>—</span>
+                          )}
+                        </td>
+                      </tr>
+                    ));
+
+                    return headerRow ? [headerRow, ...itemRows] : itemRows;
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       </main>
 

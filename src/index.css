@@ -158,6 +158,65 @@ body {
   margin-bottom: 1rem;
 }
 
+.grade-sections {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 2rem;
+}
+
+.grade-row {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.75rem;
+}
+
+.grade-row:first-child {
+  margin-top: 0;
+}
+
+.grade-row-compact {
+  margin-top: 1rem;
+}
+
+.grade-segment {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.grade-segment-grid {
+  display: grid;
+  gap: 1rem;
+  flex: 1;
+}
+
+.grade-group-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  padding-bottom: 0.45rem;
+  margin-bottom: 0.85rem;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grade-group-label-cont {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.grade-group-count {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .apps-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
@@ -874,6 +933,52 @@ body {
 .summary-badge.ok { background: var(--success-bg); color: var(--success); }
 .summary-badge.err { background: var(--error-bg); color: var(--error); }
 
+.result-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.result-table th,
+.result-table td {
+  padding: 0.6rem 0.65rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.result-table th {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: var(--bg);
+}
+
+.result-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.status-ok {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.status-err {
+  color: var(--error);
+  font-weight: 700;
+}
+
+.summary-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 1.25rem;
+}
+
 /* Zlomky */
 .mode-switch {
   display: inline-flex;
@@ -1213,6 +1318,15 @@ body {
   margin-top: 1.25rem;
 }
 
+.stats-section-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
 .stats-card-header {
   display: flex;
   flex-wrap: wrap;
@@ -1220,6 +1334,28 @@ body {
   align-items: center;
   gap: 0.75rem 1rem;
   margin-bottom: 0.75rem;
+}
+
+.stats-grade-row td {
+  background: var(--bg);
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--text);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 0.5rem 0.65rem;
+}
+
+.stats-grade-row.stats-row-clickable:hover td {
+  background: var(--primary-soft);
+}
+
+.stats-grade-count {
+  font-weight: 600;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  margin-left: 0.3rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .stats-hint {
