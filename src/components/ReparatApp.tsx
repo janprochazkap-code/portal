@@ -14,9 +14,18 @@ interface ReparatAppProps {
   onResolveMistake: (id: string) => void;
   onClearAll: () => void;
   onOpenChangelog: (entries: ChangelogEntry[]) => void;
+  onOpenPrivacy: () => void;
 }
 
 const PAGE_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.1.0',
+    date: '2026-12-26',
+    changes: [
+      'Přidána podpora opravování zlomků v základním tvaru (např. 2 1/3 nebo 3/4).',
+      'Přidáno tlačítko Nápověda a popisek aria-label u vstupu.',
+    ],
+  },
   {
     version: 'v1.0.0',
     date: '2026-12-25',
@@ -38,6 +47,7 @@ export function ReparatApp({
   onResolveMistake,
   onClearAll,
   onOpenChangelog,
+  onOpenPrivacy,
 }: ReparatAppProps) {
   const [queue, setQueue] = useState<PortalMistake[]>(() => mistakes.slice());
   const [index, setIndex] = useState(0);
@@ -47,6 +57,7 @@ export function ReparatApp({
   const [inputValue, setInputValue] = useState('');
   const [chosen, setChosen] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [showHint, setShowHint] = useState(false);
   const [fixedCount, setFixedCount] = useState(0);
   const [stillWrongCount, setStillWrongCount] = useState(0);
   const [showFanfareBanner, setShowFanfareBanner] = useState(false);
@@ -76,6 +87,13 @@ export function ReparatApp({
         isCorrect =
           raw.trim().replace(/\s+/g, '').toUpperCase() ===
           current.answer.trim().replace(/\s+/g, '').toUpperCase();
+      } else if (current.compareMode === 'fraction') {
+        const normFrac = (s: string) =>
+          s
+            .trim()
+            .replace(/\s*\/\s*/g, '/')
+            .replace(/\s+/g, ' ');
+        isCorrect = normFrac(raw) === normFrac(current.answer);
       } else {
         const nUser = Number(normalizeNum(raw));
         const nAns = Number(normalizeNum(current.answer));
@@ -114,6 +132,7 @@ export function ReparatApp({
       setInputValue('');
       setChosen(null);
       setFeedback(null);
+      setShowHint(false);
       checkedAtRef.current = 0;
     } else {
       setStage('finished');
@@ -148,6 +167,7 @@ export function ReparatApp({
     setInputValue('');
     setChosen(null);
     setFeedback(null);
+    setShowHint(false);
     setShowFanfareBanner(false);
     setStage(mistakes.length > 0 ? 'answer' : 'finished');
   };
@@ -213,7 +233,16 @@ export function ReparatApp({
                     value={inputValue}
                     onChange={(e) => setInputValue(e.target.value)}
                     disabled={stage === 'checked'}
-                    placeholder="Tvoje odpověď"
+                    placeholder={
+                      current.compareMode === 'fraction'
+                        ? 'např. 2 1/3 nebo 3/4'
+                        : 'Tvoje odpověď'
+                    }
+                    aria-label={
+                      current.compareMode === 'fraction'
+                        ? 'Zlomek v základním tvaru'
+                        : 'Tvoje odpověď'
+                    }
                     autoComplete="off"
                   />
                 </div>
@@ -232,7 +261,26 @@ export function ReparatApp({
                       : 'Další chyba'
                     : 'Ověřit'}
                 </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setShowHint((h) => !h)}
+                >
+                  {showHint ? 'Skrýt nápovědu' : 'Nápověda'}
+                </button>
               </div>
+
+              {showHint && (
+                <div className="hint-box show">
+                  {current.compareMode === 'fraction'
+                    ? 'Zapiš výsledek v základním tvaru jako „čitatel/jmenovatel“ nebo smíšené číslo „celé čitatel/jmenovatel“ (např. 2 1/3).'
+                    : current.compareMode === 'text-ci'
+                      ? 'Na velikosti písmen nezáleží. Zkontroluj správné pořadí znaků (např. u římských číslic I, V, X, L, C, D, M).'
+                      : current.subtitle
+                        ? `Úloha ze cvičení ${current.appTitle}: ${current.subtitle}`
+                        : `Úloha ze cvičení ${current.appTitle}. Zkus si vzpomenout na pravidlo z tohoto tématu.`}
+                </div>
+              )}
 
               {feedback && (
                 <div
@@ -299,6 +347,16 @@ export function ReparatApp({
             }}
           >
             Changelog
+          </a>{' '}
+          •{' '}
+          <a
+            href="#soukromi"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenPrivacy();
+            }}
+          >
+            Ochrana soukromí &amp; informace
           </a>
         </div>
         <div>© 2026</div>

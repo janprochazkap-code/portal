@@ -11,6 +11,7 @@ import {
 import { SessionExerciseApp } from './components/math/SessionExerciseApp';
 import { RegionMatchApp } from './components/prvouka/RegionMatchApp';
 import { ReparatApp } from './components/ReparatApp';
+import { StatsPage } from './components/StatsPage';
 import {
   APPS,
   CHANGELOG,
@@ -24,11 +25,11 @@ import {
   applyDocumentScale,
   clampScale,
   clearPortalMistakes,
-  getSummaryStats,
   loadPortalState,
   playFanfare,
   recordPortalMistake,
   recordPortalResult,
+  resetAllPortalData,
   resolvePortalMistake,
   savePortalState,
   showConfettiLayer,
@@ -51,6 +52,9 @@ export default function App() {
   const [activeSubject, setActiveSubject] = useState<SubjectKey>('all');
   const [activeAppId, setActiveAppId] = useState<string | null>(null);
   const [changelogEntries, setChangelogEntries] = useState<ChangelogEntry[] | null>(null);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
   const [unattachedApp, setUnattachedApp] = useState<PortalAppItem | null>(null);
   const [showFanfareBanner, setShowFanfareBanner] = useState(false);
 
@@ -62,6 +66,8 @@ export default function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setChangelogEntries(null);
+        setPrivacyOpen(false);
+        setConfirmReset(false);
         setUnattachedApp(null);
       }
     };
@@ -104,6 +110,24 @@ export default function App() {
     setChangelogEntries(entries);
   }, []);
 
+  const handleOpenPrivacy = useCallback(() => {
+    setConfirmReset(false);
+    setResetDone(false);
+    setPrivacyOpen(true);
+  }, []);
+
+  const handleClosePrivacy = useCallback(() => {
+    setPrivacyOpen(false);
+    setConfirmReset(false);
+  }, []);
+
+  const handleResetAllData = useCallback(() => {
+    const fresh = resetAllPortalData();
+    setPortalState(fresh);
+    setConfirmReset(false);
+    setResetDone(true);
+  }, []);
+
   const handleLaunchApp = (app: PortalAppItem) => {
     if (INTEGRATED_APP_IDS.has(app.id)) {
       setActiveAppId(app.id);
@@ -123,14 +147,23 @@ export default function App() {
   const filteredApps =
     activeSubject === 'all' ? APPS : APPS.filter((a) => a.subject === activeSubject);
 
-  const statsIds = activeSubject === 'all' ? null : filteredApps.map((a) => a.id);
-  const stats = getSummaryStats(portalState, statsIds);
-  const modalOpen = Boolean(changelogEntries || unattachedApp);
+  const modalOpen = Boolean(changelogEntries || privacyOpen || unattachedApp);
 
   const mistakes = portalState.mistakes || [];
 
   const renderActiveApp = () => {
     if (!activeAppId) return null;
+
+    if (activeAppId === 'portal_stats') {
+      return (
+        <StatsPage
+          portalState={portalState}
+          onBack={() => setActiveAppId(null)}
+          onOpenChangelog={handleOpenChangelog}
+          onOpenPrivacy={handleOpenPrivacy}
+        />
+      );
+    }
 
     if (activeAppId === 'portal_reparat') {
       return (
@@ -142,6 +175,7 @@ export default function App() {
           onResolveMistake={handleResolveMistake}
           onClearAll={handleClearMistakes}
           onOpenChangelog={handleOpenChangelog}
+          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -152,7 +186,9 @@ export default function App() {
           modalOpen={modalOpen}
           onBack={() => setActiveAppId(null)}
           onResult={handleRecordResult}
+          onMistake={handleRecordMistake}
           onOpenChangelog={handleOpenChangelog}
+          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -165,6 +201,7 @@ export default function App() {
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
           onOpenChangelog={handleOpenChangelog}
+          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -177,6 +214,7 @@ export default function App() {
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
           onOpenChangelog={handleOpenChangelog}
+          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -189,6 +227,7 @@ export default function App() {
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
           onOpenChangelog={handleOpenChangelog}
+          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -202,6 +241,7 @@ export default function App() {
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
           onOpenChangelog={handleOpenChangelog}
+          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -215,6 +255,7 @@ export default function App() {
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
           onOpenChangelog={handleOpenChangelog}
+          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -229,6 +270,7 @@ export default function App() {
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
           onOpenChangelog={handleOpenChangelog}
+          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -243,6 +285,7 @@ export default function App() {
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
           onOpenChangelog={handleOpenChangelog}
+          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -288,6 +331,16 @@ export default function App() {
                 {tab.label}
               </button>
             ))}
+            <button
+              type="button"
+              className="subject-tab subject-tab-stats"
+              onClick={() => {
+                setActiveAppId('portal_stats');
+                window.scrollTo({ top: 0, behavior: 'auto' });
+              }}
+            >
+              📊 Statistiky
+            </button>
           </nav>
 
           <main className="container">
@@ -356,47 +409,6 @@ export default function App() {
                 </button>
               </div>
             </section>
-
-            <section className="stats-wrapper">
-              <h2 className="section-title">Statistiky</h2>
-              <div className="stats-section">
-                <div className="stats-group">
-                  <h3>Dnes</h3>
-                  <div className="kpi-row">
-                    <div className="kpi-card">
-                      <div className="kpi-label">Úspěšnost</div>
-                      <div className="kpi-value success" id="todayRate">
-                        {stats.today.rate} %
-                      </div>
-                    </div>
-                    <div className="kpi-card">
-                      <div className="kpi-label">Úlohy / Chyby</div>
-                      <div className="kpi-value" id="todayCounts">
-                        {stats.today.ok + stats.today.err} / {stats.today.err}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="stats-group">
-                  <h3>Celkové</h3>
-                  <div className="kpi-row">
-                    <div className="kpi-card">
-                      <div className="kpi-label">Úspěšnost</div>
-                      <div className="kpi-value success" id="totalRate">
-                        {stats.total.rate} %
-                      </div>
-                    </div>
-                    <div className="kpi-card">
-                      <div className="kpi-label">Úlohy / Chyby</div>
-                      <div className="kpi-value" id="totalCounts">
-                        {stats.total.ok + stats.total.err} / {stats.total.err}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
           </main>
 
           <footer className="footer">
@@ -410,6 +422,16 @@ export default function App() {
                 }}
               >
                 Changelog
+              </a>{' '}
+              •{' '}
+              <a
+                href="#soukromi"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleOpenPrivacy();
+                }}
+              >
+                Ochrana soukromí &amp; informace
               </a>
             </div>
             <div>© 2026</div>
@@ -421,6 +443,7 @@ export default function App() {
       <div
         className={`modal-backdrop${changelogEntries ? ' open' : ''}`}
         id="changelogModal"
+        aria-hidden={!changelogEntries}
         onClick={(e) => {
           if (e.target === e.currentTarget) setChangelogEntries(null);
         }}
@@ -455,10 +478,139 @@ export default function App() {
         </div>
       </div>
 
+      {/* Shared Privacy & Legal Info Modal */}
+      <div
+        className={`modal-backdrop${privacyOpen ? ' open' : ''}`}
+        id="privacyModal"
+        aria-hidden={!privacyOpen}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) handleClosePrivacy();
+        }}
+      >
+        <div className="modal" role="dialog" aria-modal="true" aria-labelledby="privacyHeading">
+          <div className="modal-header">
+            <h3 id="privacyHeading">Ochrana soukromí &amp; informace</h3>
+            <button
+              type="button"
+              className="modal-close"
+              onClick={handleClosePrivacy}
+              aria-label="Zavřít"
+            >
+              &times;
+            </button>
+          </div>
+
+          <div className="info-section">
+            <h4>Ochrana soukromí a lokální úložiště</h4>
+            <p>
+              Tento nekomerční vzdělávací portál nevyžaduje registraci, neobsahuje reklamy,
+              nepoužívá analytické ani sledovací soubory cookies a neodesílá vaše výsledky ani
+              osobní údaje na žádný server. Je proto bezpečně vhodný i pro děti bez nutnosti
+              registrace nebo souhlasu zákonného zástupce.
+            </p>
+            <p>
+              Pro správnou funkci ukládá data výhradně lokálně ve vašem prohlížeči
+              (<code>localStorage</code> pod klíčem <code>skolni_portal_data_v1</code>):
+            </p>
+            <ul>
+              <li>zvolenou velikost písma (A-/A+),</li>
+              <li>statistiky procvičování (Dnes / Celkové),</li>
+              <li>seznam chybných odpovědí pro režim Reparát.</li>
+            </ul>
+            <p>
+              Data zůstávají uložena přímo ve vašem zařízení, dokud je sami nesmažete.
+              Provozovatel k těmto datům nemá žádný přístup a nemůže je vzdáleně zobrazit ani
+              odstranit.
+            </p>
+
+            {resetDone && (
+              <div className="privacy-done" role="status" aria-live="polite">
+                Všechna uložená data byla z tohoto prohlížeče smazána.
+              </div>
+            )}
+
+            {confirmReset ? (
+              <div className="privacy-confirm" role="alert">
+                <p>
+                  Opravdu chceš smazat všechny statistiky, uložené chyby v Reparátu i nastavení
+                  písma? Tuto akci nelze vrátit.
+                </p>
+                <div className="privacy-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={handleResetAllData}
+                  >
+                    Ano, smazat vše
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setConfirmReset(false)}
+                  >
+                    Zrušit
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="privacy-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    setResetDone(false);
+                    setConfirmReset(true);
+                  }}
+                >
+                  Smazat všechna uložená data
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="info-section">
+            <h4>Technické záznamy hostingu</h4>
+            <p>
+              Při načtení stránky může budoucí poskytovatel hostingu zpracovávat běžné technické
+              údaje nezbytné pro doručení webu a zabezpečení provozu (např. IP adresu, čas
+              přístupu či typ prohlížeče) v souladu se svými zásadami ochrany soukromí. Konkrétní
+              poskytovatel hostingu a případný přenos technických údajů mimo EHP budou doplněny
+              při ostrém nasazení webu.
+            </p>
+          </div>
+
+          <div className="info-section">
+            <h4>Obsah, AI a omezení odpovědnosti</h4>
+            <p>
+              Úlohy a cvičení slouží pouze jako neoficiální vzdělávací pomůcka k procvičování
+              a jsou poskytovány <strong>bez záruky</strong> úplnosti a bezchybnosti. Aplikace
+              za běhu nevyužívá žádné AI služby ani chatboty; část kódu a zadání vznikla s
+              pomocí nástrojů umělé inteligence a byla následně upravena a automaticky
+              zkontrolována.
+            </p>
+          </div>
+
+          <div className="info-section">
+            <h4>Licence, provozovatel a kontakt</h4>
+            <p>
+              Stránky neobsahují žádné externí fotografie, obrázky třetích stran ani externí
+              písma (používají systémové fonty, emoji a vlastní vektorovou grafiku SVG). Použité
+              softwarové knihovny podléhají svým open-source licencím (zejména MIT a Apache-2.0).
+            </p>
+            <p>
+              Provozovatel: osobní nekomerční vzdělávací projekt – Školní Portál (2026).
+              Samostatný kontaktní e-mail bude doplněn před veřejným spuštěním webu.
+            </p>
+            <p className="info-meta">Poslední aktualizace: 26. 12. 2026</p>
+          </div>
+        </div>
+      </div>
+
       {/* Preview dialog for unattached non-Matematika sub-app HTML files */}
       <div
         className={`modal-backdrop${unattachedApp ? ' open' : ''}`}
         id="appPreviewModal"
+        aria-hidden={!unattachedApp}
         onClick={(e) => {
           if (e.target === e.currentTarget) setUnattachedApp(null);
         }}

@@ -15,6 +15,7 @@ interface ClockTimeAppProps {
     compareMode?: 'number' | 'text-ci';
   }) => void;
   onOpenChangelog: (entries: ChangelogEntry[]) => void;
+  onOpenPrivacy: () => void;
 }
 
 type ClockMode = 'all' | 'read' | 'interval';
@@ -37,6 +38,15 @@ interface ClockResult {
 }
 
 const PAGE_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.1.0',
+    date: '2026-12-26',
+    changes: [
+      'Sjednocena volba délky testu na 5 / 10 / 15 úloh (výchozí 5).',
+      'Přidáno tlačítko Nápověda pro čtení hodin i časové intervaly.',
+      'Doplněn popisek aria-label u vstupního pole.',
+    ],
+  },
   {
     version: 'v1.0.0',
     date: '2026-12-25',
@@ -171,17 +181,19 @@ export function ClockTimeApp({
   onResult,
   onMistake,
   onOpenChangelog,
+  onOpenPrivacy,
 }: ClockTimeAppProps) {
   const [mode, setMode] = useState<ClockMode>('all');
-  const [sessionLength, setSessionLength] = useState(10);
+  const [sessionLength, setSessionLength] = useState(5);
   const [items, setItems] = useState<ClockTask[]>(() =>
-    Array.from({ length: 10 }, () => generateTask('all'))
+    Array.from({ length: 5 }, () => generateTask('all'))
   );
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<ClockResult[]>([]);
   const [stage, setStage] = useState<'answer' | 'checked' | 'finished'>('answer');
   const [inputValue, setInputValue] = useState('');
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [showHint, setShowHint] = useState(false);
   const [showFanfareBanner, setShowFanfareBanner] = useState(false);
 
   const checkedAtRef = useRef(0);
@@ -200,6 +212,7 @@ export function ClockTimeApp({
       setStage('answer');
       setInputValue('');
       setFeedback(null);
+      setShowHint(false);
       setShowFanfareBanner(false);
       checkedAtRef.current = 0;
     },
@@ -258,6 +271,7 @@ export function ClockTimeApp({
         setStage('answer');
         setInputValue('');
         setFeedback(null);
+        setShowHint(false);
         checkedAtRef.current = 0;
       } else {
         setStage('finished');
@@ -329,7 +343,7 @@ export function ClockTimeApp({
             </div>
             <div className="panel" role="group" aria-label="Délka cvičení">
               <span className="panel-label">Délka:</span>
-              {[5, 10].map((len) => (
+              {[5, 10, 15].map((len) => (
                 <button
                   key={len}
                   type="button"
@@ -367,6 +381,7 @@ export function ClockTimeApp({
                   onChange={(e) => setInputValue(e.target.value)}
                   disabled={stage === 'checked'}
                   placeholder={current.placeholder}
+                  aria-label={current.kind === 'read' ? 'Čas na hodinách' : 'Odpověď v minutách'}
                   autoComplete="off"
                 />
               </div>
@@ -384,7 +399,22 @@ export function ClockTimeApp({
                       : 'Další úloha'
                     : 'Ověřit'}
                 </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setShowHint((h) => !h)}
+                >
+                  {showHint ? 'Skrýt nápovědu' : 'Nápověda'}
+                </button>
               </div>
+
+              {showHint && (
+                <div className="hint-box show">
+                  {current.kind === 'read'
+                    ? 'Krátká ručička ukazuje hodinu, dlouhá minuty (každé velké číslo znamená 5 minut). Můžeš psát 12hodinový i 24hodinový tvar.'
+                    : '1 hodina = 60 minut. Rozděl si časový rozdíl na celé hodiny a zbývající minuty.'}
+                </div>
+              )}
 
               {feedback && (
                 <div
@@ -472,6 +502,16 @@ export function ClockTimeApp({
             }}
           >
             Changelog
+          </a>{' '}
+          •{' '}
+          <a
+            href="#soukromi"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenPrivacy();
+            }}
+          >
+            Ochrana soukromí &amp; informace
           </a>
         </div>
         <div>© 2026</div>

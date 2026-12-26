@@ -17,6 +17,7 @@ interface SessionExerciseAppProps {
     compareMode?: 'number' | 'text-ci' | 'choice';
   }) => void;
   onOpenChangelog: (entries: ChangelogEntry[]) => void;
+  onOpenPrivacy: () => void;
 }
 
 interface SessionResult {
@@ -35,6 +36,7 @@ export function SessionExerciseApp({
   onResult,
   onMistake,
   onOpenChangelog,
+  onOpenPrivacy,
 }: SessionExerciseAppProps) {
   const [mode, setMode] = useState(config.modes[0].value);
   const [sessionLength, setSessionLength] = useState(config.lengths[0]);
@@ -47,6 +49,7 @@ export function SessionExerciseApp({
   const [inputValue, setInputValue] = useState('');
   const [chosenChoice, setChosenChoice] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [showHint, setShowHint] = useState(false);
   const [showFanfareBanner, setShowFanfareBanner] = useState(false);
 
   const checkedAtRef = useRef(0);
@@ -67,6 +70,7 @@ export function SessionExerciseApp({
       setInputValue('');
       setChosenChoice(null);
       setFeedback(null);
+      setShowHint(false);
       setShowFanfareBanner(false);
       checkedAtRef.current = 0;
     },
@@ -142,6 +146,7 @@ export function SessionExerciseApp({
         setInputValue('');
         setChosenChoice(null);
         setFeedback(null);
+        setShowHint(false);
         checkedAtRef.current = 0;
       } else {
         setStage('finished');
@@ -276,6 +281,7 @@ export function SessionExerciseApp({
                     onChange={(e) => setInputValue(e.target.value)}
                     disabled={stage === 'checked'}
                     placeholder={currentItem.placeholder || config.placeholder}
+                    aria-label={currentItem.placeholder || config.placeholder || 'Odpověď'}
                     autoComplete="off"
                   />
                 </div>
@@ -294,7 +300,20 @@ export function SessionExerciseApp({
                       : 'Další úloha'
                     : 'Ověřit'}
                 </button>
+                {currentItem.hint && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setShowHint((h) => !h)}
+                  >
+                    {showHint ? 'Skrýt nápovědu' : 'Nápověda'}
+                  </button>
+                )}
               </div>
+
+              {showHint && currentItem.hint && (
+                <div className="hint-box show">{currentItem.hint}</div>
+              )}
 
               {feedback && (
                 <div
@@ -378,6 +397,16 @@ export function SessionExerciseApp({
             }}
           >
             Changelog
+          </a>{' '}
+          •{' '}
+          <a
+            href="#soukromi"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenPrivacy();
+            }}
+          >
+            Ochrana soukromí &amp; informace
           </a>
         </div>
         <div>© 2026</div>

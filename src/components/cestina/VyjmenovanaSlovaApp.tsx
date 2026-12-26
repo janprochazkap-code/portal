@@ -16,6 +16,7 @@ interface VyjmenovanaSlovaAppProps {
     compareMode?: 'choice';
   }) => void;
   onOpenChangelog: (entries: ChangelogEntry[]) => void;
+  onOpenPrivacy: () => void;
 }
 
 type ConsKey = VyjmWord['cons'];
@@ -32,6 +33,14 @@ const CHOICES: AnsKey[] = ['i', 'y', 'í', 'ý'];
 const LENGTHS = [5, 10, 15];
 
 const PAGE_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.11.0',
+    date: '2026-12-26',
+    changes: [
+      'Přidáno tlačítko Nápověda se seznamem vyjmenovaných slov pro danou souhlásku (bez prozrazení odpovědi).',
+      'Opraven počet slov v zápisu v1.9.0 na 244 ověřených položek.',
+    ],
+  },
   {
     version: 'v1.10.6',
     date: '2026-12-23',
@@ -112,7 +121,7 @@ const PAGE_CHANGELOG: ChangelogEntry[] = [
     version: 'v1.9.0',
     date: '2026-12-21',
     changes: [
-      'Odstraněna duplicita v databázi slov u písmena Z (celkem 255 položek).',
+      'Odstraněna duplicita v databázi slov u písmena Z a po vyčištění dat ověřeno celkem 244 položek.',
       'Pod ukazateli Správně, Chyby a Série doplněn přehled počtu slov v databázi u každého písmena v závorce.',
     ],
   },
@@ -198,12 +207,23 @@ const buildQueue = (consSet: Set<ConsKey>, len: number): VyjmWord[] => {
   return queue;
 };
 
+const CONS_RULES: Record<ConsKey, string> = {
+  B: 'Vyjmenovaná slova po B: být, bydlit, obyvatel, byt, příbytek, nábytek, dobytek, obyčej, bystrý, bylina, kobyla, býk, Přibyslav. Přemýšlej, zda je slovo příbuzné k některému z nich.',
+  L: 'Vyjmenovaná slova po L: slyšet, mlýn, blýskat se, polykat, plynout, plýtvat, vzlykat, lysý, lýtko, lýko, lyže, pelyněk, plyš.',
+  M: 'Vyjmenovaná slova po M: my, mýt, myslit, mýlit se, hmyz, myš, hlemýžď, mýtit, zamykat, smýkat, dmýchat, chmýří, nachomýtnout se, mýto, mykat, mys.',
+  P: 'Vyjmenovaná slova po P: pýcha, pytel, pysk, netopýr, slepýš, pyl, kopyto, klopýtat, třpytit se, zpytovat, pykat, pýr, pýřit se, čepýřit se.',
+  S: 'Vyjmenovaná slova po S: syn, sytý, sýr, syrový, sychravý, usychat, sýkora, sýček, sysel, syčet, sypat.',
+  V: 'Vyjmenovaná slova po V: vy, vysoký, výt, výskat, zvykat, žvýkat, vydra, výr, vyžle, povyk, výheň a slova s předponou vy-/vý-.',
+  Z: 'Vyjmenovaná slova po Z: brzy, jazyk, nazývat se, Ruzyně.',
+};
+
 export function VyjmenovanaSlovaApp({
   modalOpen,
   onBack,
   onResult,
   onMistake,
   onOpenChangelog,
+  onOpenPrivacy,
 }: VyjmenovanaSlovaAppProps) {
   const [selectedCons, setSelectedCons] = useState<Set<ConsKey>>(() => new Set(ALL_CONSONANTS));
   const [sessionLength, setSessionLength] = useState(5);
@@ -212,6 +232,7 @@ export function VyjmenovanaSlovaApp({
   const [results, setResults] = useState<WordResult[]>([]);
   const [chosen, setChosen] = useState<AnsKey | null>(null);
   const [answered, setAnswered] = useState(false);
+  const [showHint, setShowHint] = useState(false);
   const [finished, setFinished] = useState(false);
   const [showFanfareBanner, setShowFanfareBanner] = useState(false);
 
@@ -229,6 +250,7 @@ export function VyjmenovanaSlovaApp({
       setResults([]);
       setChosen(null);
       setAnswered(false);
+      setShowHint(false);
       setFinished(false);
       setShowFanfareBanner(false);
     },
@@ -265,6 +287,7 @@ export function VyjmenovanaSlovaApp({
       setIndex((prev) => prev + 1);
       setChosen(null);
       setAnswered(false);
+      setShowHint(false);
     } else {
       setFinished(true);
       const okCount = results.filter((r) => r.isCorrect).length;
@@ -441,7 +464,20 @@ export function VyjmenovanaSlovaApp({
                 >
                   {current && index === queue.length - 1 ? 'Vyhodnotit' : 'Další slovo'}
                 </button>
+                {current && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setShowHint((h) => !h)}
+                  >
+                    {showHint ? 'Skrýt nápovědu' : 'Nápověda'}
+                  </button>
+                )}
               </div>
+
+              {showHint && current && (
+                <div className="hint-box show">{CONS_RULES[current.cons]}</div>
+              )}
 
               {answered && current && (
                 <div
@@ -530,6 +566,16 @@ export function VyjmenovanaSlovaApp({
             }}
           >
             Changelog
+          </a>{' '}
+          •{' '}
+          <a
+            href="#soukromi"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenPrivacy();
+            }}
+          >
+            Ochrana soukromí &amp; informace
           </a>
         </div>
         <div>© 2026</div>

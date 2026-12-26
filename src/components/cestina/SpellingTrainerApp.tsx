@@ -20,6 +20,7 @@ interface SpellingTrainerAppProps {
     compareMode?: 'choice';
   }) => void;
   onOpenChangelog: (entries: ChangelogEntry[]) => void;
+  onOpenPrivacy: () => void;
 }
 
 interface SpellingResult {
@@ -38,6 +39,14 @@ const CATEGORIES: { key: 'all' | SpellingCategory; label: string }[] = [
 const LENGTHS = [5, 10, 15];
 
 const PAGE_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.1.0',
+    date: '2026-12-26',
+    changes: [
+      'Výchozí délka testu sjednocena na 5 slov (volba 5 / 10 / 15).',
+      'Přidáno tlačítko Nápověda s pravidlem pro zvolený pravopisný jev.',
+    ],
+  },
   {
     version: 'v1.0.0',
     date: '2026-12-25',
@@ -78,14 +87,16 @@ export function SpellingTrainerApp({
   onResult,
   onMistake,
   onOpenChangelog,
+  onOpenPrivacy,
 }: SpellingTrainerAppProps) {
   const [category, setCategory] = useState<'all' | SpellingCategory>('all');
-  const [sessionLength, setSessionLength] = useState(10);
-  const [queue, setQueue] = useState<SpellingWord[]>(() => buildQueue('all', 10));
+  const [sessionLength, setSessionLength] = useState(5);
+  const [queue, setQueue] = useState<SpellingWord[]>(() => buildQueue('all', 5));
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<SpellingResult[]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
   const [answered, setAnswered] = useState(false);
+  const [showHint, setShowHint] = useState(false);
   const [finished, setFinished] = useState(false);
   const [showFanfareBanner, setShowFanfareBanner] = useState(false);
 
@@ -98,6 +109,7 @@ export function SpellingTrainerApp({
       setResults([]);
       setChosen(null);
       setAnswered(false);
+      setShowHint(false);
       setFinished(false);
       setShowFanfareBanner(false);
     },
@@ -134,6 +146,7 @@ export function SpellingTrainerApp({
       setIndex((prev) => prev + 1);
       setChosen(null);
       setAnswered(false);
+      setShowHint(false);
     } else {
       setFinished(true);
       const okCount = results.filter((r) => r.isCorrect).length;
@@ -267,7 +280,24 @@ export function SpellingTrainerApp({
                 >
                   {index === queue.length - 1 ? 'Vyhodnotit' : 'Další slovo'}
                 </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setShowHint((h) => !h)}
+                >
+                  {showHint ? 'Skrýt nápovědu' : 'Nápověda'}
+                </button>
               </div>
+
+              {showHint && (
+                <div className="hint-box show">
+                  {current.category === 'me_mne'
+                    ? 'Zkus si říct příbuzné slovo nebo kořen: pokud je v něm „n“ (např. rozumný, paměť, zapomenout), píše se „mně“; jinak „mě“.'
+                    : current.category === 's_z'
+                      ? 'Předpona s- vyjadřuje směr dohromady, dolů nebo z povrchu pryč. Předpona z- vyjadřuje změnu stavu nebo dokončení děje.'
+                      : 'Po tvrdých souhláskách (h, ch, k, r, d, t, n) píšeme y/ý; po měkkých souhláskách (ž, š, č, ř, c, j, ď, ť, ň) píšeme i/í.'}
+                </div>
+              )}
 
               {answered && (
                 <div
@@ -358,6 +388,16 @@ export function SpellingTrainerApp({
             }}
           >
             Changelog
+          </a>{' '}
+          •{' '}
+          <a
+            href="#soukromi"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenPrivacy();
+            }}
+          >
+            Ochrana soukromí &amp; informace
           </a>
         </div>
         <div>© 2026</div>

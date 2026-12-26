@@ -34,7 +34,7 @@ export interface PortalMistake {
   answer: string;
   explain?: string;
   options?: string[];
-  compareMode?: 'number' | 'text-ci' | 'choice';
+  compareMode?: 'number' | 'text-ci' | 'choice' | 'fraction';
   ts: number;
 }
 
@@ -53,6 +53,26 @@ export interface SummaryStats {
 export const STORAGE_KEY = 'skolni_portal_data_v1';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.3.0',
+    date: '2026-12-26',
+    changes: [
+      'Přidána samostatná stránka Statistiky s celkovými přehledy (Dnes, Posledních 7 dní, Celkem), grafem podle dnů a týdnů a podrobnou tabulkou pro jednotlivé úkoly.',
+      'Odkaz Statistiky přesunut vpravo na stejný řádek jako kategorie předmětů.',
+    ],
+  },
+  {
+    version: 'v1.2.0',
+    date: '2026-12-26',
+    changes: [
+      'Sjednocen princip všech cvičení: volba délky testu 5 / 10 / 15, bez živých ukazatelů Správně / Chyby / Série (výsledky až v souhrnu a statistikách).',
+      'Přidáno tlačítko Nápověda ke všem typům úloh (bez prozrazení správného výsledku).',
+      'Zlomky převedeny na testy s vyhodnocením a fanfárou; chyby ze Zlomků se ukládají do Reparátu.',
+      'Přidáno okno „Ochrana soukromí & informace“ (localStorage, vhodnost pro děti, licence, AI poznámka, tlačítko pro smazání dat) a smazány staré přiložené soubory.',
+      'Zlepšena přístupnost (WCAG AA kontrast barev, prefers-reduced-motion, aria-label u vstupů, fokus klávesnice), přidány favicon.svg a og-image.jpg.',
+      'Opraven počet slov v changelogu Vyjmenovaných slov (244 položek) a odstraněny nepoužívané balíčky z package.json.',
+    ],
+  },
   {
     version: 'v1.1.0',
     date: '2026-12-25',
@@ -291,6 +311,15 @@ export const clearPortalMistakes = () => {
   return state;
 };
 
+export const resetAllPortalData = (): PortalStorageState => {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+  return { scale: 100, profile: 'Žák', stats: {}, mistakes: [] };
+};
+
 export const getSummaryStats = (
   state: PortalStorageState,
   appIds: string[] | null = null
@@ -386,6 +415,9 @@ export const playFanfare = () => {
 
 export const showConfettiLayer = () => {
   try {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
     const colors = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'];
     const layer = document.createElement('div');
     layer.className = 'confetti-layer';

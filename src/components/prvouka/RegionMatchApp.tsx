@@ -17,6 +17,7 @@ interface RegionMatchAppProps {
     compareMode?: 'choice';
   }) => void;
   onOpenChangelog: (entries: ChangelogEntry[]) => void;
+  onOpenPrivacy: () => void;
 }
 
 type MatchMode = 'region-to-city' | 'city-to-region';
@@ -52,10 +53,18 @@ const VARIANT_CONFIG = {
     lengths: [
       { value: 5, label: '5' },
       { value: 10, label: '10' },
-      { value: 14, label: '14 (vše)' },
+      { value: 15, label: '15' },
     ],
     data: KRAJE_DATA,
     changelog: [
+      {
+        version: 'v1.1.0',
+        date: '2026-12-26',
+        changes: [
+          'Sjednocena volba délky testu na 5 / 10 / 15 otázek.',
+          'Přidáno tlačítko Nápověda (první písmeno správné odpovědi).',
+        ],
+      },
       {
         version: 'v1.0.0',
         date: '2026-12-24',
@@ -83,10 +92,17 @@ const VARIANT_CONFIG = {
       { value: 5, label: '5' },
       { value: 10, label: '10' },
       { value: 15, label: '15' },
-      { value: 77, label: '77 (vše)' },
     ],
     data: OKRESY_DATA,
     changelog: [
+      {
+        version: 'v1.1.0',
+        date: '2026-12-26',
+        changes: [
+          'Sjednocena volba délky testu na 5 / 10 / 15 otázek.',
+          'Přidáno tlačítko Nápověda (první písmeno správné odpovědi).',
+        ],
+      },
       {
         version: 'v1.0.0',
         date: '2026-12-24',
@@ -119,7 +135,15 @@ function buildQueue(data: RegionPair[], mode: MatchMode, len: number): RegionPai
   } else {
     pool = data.slice();
   }
-  return shuffle(pool).slice(0, Math.min(len, pool.length));
+  const queue: RegionPair[] = [];
+  while (queue.length < len) {
+    const batch = shuffle(pool);
+    if (queue.length > 0 && batch.length > 1 && batch[0] === queue[queue.length - 1]) {
+      [batch[0], batch[1]] = [batch[1], batch[0]];
+    }
+    queue.push(...batch);
+  }
+  return queue.slice(0, len);
 }
 
 function buildOptions(data: RegionPair[], item: RegionPair, mode: MatchMode): string[] {
@@ -139,6 +163,7 @@ export function RegionMatchApp({
   onResult,
   onMistake,
   onOpenChangelog,
+  onOpenPrivacy,
 }: RegionMatchAppProps) {
   const cfg = VARIANT_CONFIG[variant];
   const [mode, setMode] = useState<MatchMode>('region-to-city');
@@ -156,6 +181,7 @@ export function RegionMatchApp({
   const [results, setResults] = useState<RegionResult[]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
   const [answered, setAnswered] = useState(false);
+  const [showHint, setShowHint] = useState(false);
   const [finished, setFinished] = useState(false);
   const [showFanfareBanner, setShowFanfareBanner] = useState(false);
 
@@ -173,6 +199,7 @@ export function RegionMatchApp({
       setResults([]);
       setChosen(null);
       setAnswered(false);
+      setShowHint(false);
       setFinished(false);
       setShowFanfareBanner(false);
       answeredAtRef.current = 0;
@@ -228,6 +255,7 @@ export function RegionMatchApp({
       setOptions(buildOptions(cfg.data, queue[nextIdx], mode));
       setChosen(null);
       setAnswered(false);
+      setShowHint(false);
       answeredAtRef.current = 0;
     } else {
       setFinished(true);
@@ -365,7 +393,25 @@ export function RegionMatchApp({
                 >
                   {index === queue.length - 1 ? 'Vyhodnotit' : cfg.nextLabel}
                 </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setShowHint((h) => !h)}
+                >
+                  {showHint ? 'Skrýt nápovědu' : 'Nápověda'}
+                </button>
               </div>
+
+              {showHint && (
+                <div className="hint-box show">
+                  Správná odpověď začíná na písmeno „
+                  {correctVal
+                    .replace(/^(Okres |Hlavní město )/i, '')
+                    .charAt(0)
+                    .toUpperCase()}
+                  “.
+                </div>
+              )}
 
               {answered && (
                 <div
@@ -450,6 +496,16 @@ export function RegionMatchApp({
             }}
           >
             Changelog
+          </a>{' '}
+          •{' '}
+          <a
+            href="#soukromi"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenPrivacy();
+            }}
+          >
+            Ochrana soukromí &amp; informace
           </a>
         </div>
         <div>© 2026</div>

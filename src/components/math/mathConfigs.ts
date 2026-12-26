@@ -10,6 +10,7 @@ export interface GeneratedSessionItem {
   prompt: string;
   answer: string;
   explain: string;
+  hint?: string;
   options?: string[];
   placeholder?: string;
   compareMode?: 'number' | 'text-ci';
@@ -102,10 +103,18 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
       { value: 'pow', label: 'Mocniny' },
       { value: 'sqrt', label: 'Odmocniny' },
     ],
-    lengths: [10, 20],
+    lengths: [5, 10, 15],
     kbTip: 'Enter = ověřit / další úloha.',
     placeholder: 'Výsledek',
     changelog: [
+      {
+        version: 'v1.1.0',
+        date: '2026-12-26',
+        changes: [
+          'Sjednocena volba délky testu na 5 / 10 / 15 úloh (výchozí 5).',
+          'Přidáno tlačítko Nápověda pro mocniny i odmocniny.',
+        ],
+      },
       {
         version: 'v1.0.0',
         date: '2026-12-24',
@@ -124,6 +133,7 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
           prompt: `√${n * n} = ?`,
           answer: String(n),
           explain: `${n}² = ${n * n}.`,
+          hint: `Hledáš kladné číslo, které vynásobené samo sebou dá ${n * n}.`,
         };
       }
       const n = randInt(2, 12);
@@ -135,6 +145,7 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
         prompt: `${n}${sup} = ?`,
         answer: String(ans),
         explain: `${n}${sup} = ${ans}.`,
+        hint: exp === 3 ? `${n}³ znamená ${n} × ${n} × ${n}.` : `${n}² znamená ${n} × ${n}.`,
       };
     },
   },
@@ -147,10 +158,18 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
       { value: 'sq', label: 'Čtverec' },
       { value: 'rect', label: 'Obdélník' },
     ],
-    lengths: [10, 20],
+    lengths: [5, 10, 15],
     kbTip: 'Enter = ověřit / další úloha.',
     placeholder: 'Výsledek',
     changelog: [
+      {
+        version: 'v1.1.0',
+        date: '2026-12-26',
+        changes: [
+          'Sjednocena volba délky testu na 5 / 10 / 15 úloh (výchozí 5).',
+          'Přidáno tlačítko Nápověda se vzorci pro čtverec i obdélník.',
+        ],
+      },
       {
         version: 'v1.0.0',
         date: '2026-12-24',
@@ -171,6 +190,9 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
           prompt: `a = ${a} cm → ${isArea ? 'S' : 'o'} = ?`,
           answer: String(ans),
           explain: `${isArea ? 'S = a·a' : 'o = 4·a'} = ${ans} cm${isArea ? '²' : ''}.`,
+          hint: isArea
+            ? 'Vzorec pro obsah čtverce: S = a × a (výsledek je v cm²).'
+            : 'Vzorec pro obvod čtverce: o = 4 × a (součet všech 4 stejných stran).',
         };
       }
       const a = randInt(2, 12);
@@ -183,6 +205,9 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
         prompt: `a = ${a} cm, b = ${b} cm → ${isArea ? 'S' : 'o'} = ?`,
         answer: String(ans),
         explain: `${isArea ? 'S = a·b' : 'o = 2·(a+b)'} = ${ans} cm${isArea ? '²' : ''}.`,
+        hint: isArea
+          ? 'Vzorec pro obsah obdélníku: S = a × b (výsledek je v cm²).'
+          : 'Vzorec pro obvod obdélníku: o = 2 × (a + b).',
       };
     },
   },
@@ -194,10 +219,18 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
       { value: 'all', label: 'Porovnání' },
       { value: 'to-dec', label: 'Na desetinné' },
     ],
-    lengths: [10, 20],
+    lengths: [5, 10, 15],
     kbTip: 'Klávesy 1–3 nebo Enter pro další úlohu.',
     placeholder: 'Desetinné číslo',
     changelog: [
+      {
+        version: 'v1.1.0',
+        date: '2026-12-26',
+        changes: [
+          'Sjednocena volba délky testu na 5 / 10 / 15 úloh (výchozí 5).',
+          'Přidáno tlačítko Nápověda pro porovnání i převod na desetinné číslo.',
+        ],
+      },
       {
         version: 'v1.0.0',
         date: '2026-12-24',
@@ -219,6 +252,7 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
           prompt: `${n} / ${d}`,
           answer: formatted,
           explain: `${n}/${d} = ${formatted}.`,
+          hint: `Vyděl čitatele (${n}) jmenovatelem (${d}), nebo rozšiř zlomek na desetiny či setiny.`,
         };
       }
       const a = randInt(1, 7);
@@ -234,6 +268,7 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
         answer: ans,
         options: shuffle(['<', '>', '=']),
         explain: `${a}/${b} ${ans} ${c}/${d}.`,
+        hint: `Převeď na společného jmenovatele pomocí křížového násobení: porovnej ${a} × ${d} a ${c} × ${b}.`,
       };
     },
   },
@@ -247,10 +282,18 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
       { value: 'mass', label: 'Hmotnost' },
       { value: 'time', label: 'Čas' },
     ],
-    lengths: [10, 20],
+    lengths: [5, 10, 15],
     kbTip: 'Enter = ověřit / další úloha.',
     placeholder: 'Hodnota',
     changelog: [
+      {
+        version: 'v1.1.0',
+        date: '2026-12-26',
+        changes: [
+          'Sjednocena volba délky testu na 5 / 10 / 15 úloh (výchozí 5).',
+          'Přidáno tlačítko Nápověda s převodním poměrem jednotek.',
+        ],
+      },
       {
         version: 'v1.0.0',
         date: '2026-12-24',
@@ -309,11 +352,17 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
       const exact = (val * a.f) / b.f;
       const ans = Number(exact.toFixed(6));
       const formatted = String(ans).replace('.', ',');
+      const factor = a.f > b.f ? a.f / b.f : b.f / a.f;
+      const hint =
+        a.f > b.f
+          ? `1 ${a.u} = ${factor} ${b.u}. Převádíš z větší jednotky na menší → násob ${factor}.`
+          : `1 ${b.u} = ${factor} ${a.u}. Převádíš z menší jednotky na větší → děl ${factor}.`;
       return {
         subtitle: 'Převeď jednotku:',
         prompt: `${val} ${a.u} = ? ${b.u}`,
         answer: formatted,
         explain: `${val} ${a.u} = ${formatted} ${b.u}.`,
+        hint,
       };
     },
   },
@@ -328,10 +377,18 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
       { value: '1000', label: 'Tisíce' },
       { value: 'dec1', label: 'Des. místa' },
     ],
-    lengths: [10, 20],
+    lengths: [5, 10, 15],
     kbTip: 'Enter = ověřit / další úloha.',
     placeholder: 'Výsledek',
     changelog: [
+      {
+        version: 'v1.1.0',
+        date: '2026-12-26',
+        changes: [
+          'Sjednocena volba délky testu na 5 / 10 / 15 úloh (výchozí 5).',
+          'Přidáno tlačítko Nápověda s pravidlem zaokrouhlování.',
+        ],
+      },
       {
         version: 'v1.0.0',
         date: '2026-12-24',
@@ -353,17 +410,25 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
           prompt: String(n).replace('.', ','),
           answer: formatted,
           explain: `Na 1 desetinné místo je to ${formatted}.`,
+          hint: 'Podívej se na druhou číslici za desetinnou čárkou: 0–4 zaokrouhluj dolů, 5–9 nahoru.',
         };
       }
       const step = Number(m);
       const n = randInt(step, step * 25);
       const ans = Math.round(n / step) * step;
       const label = m === '10' ? 'desítky' : m === '100' ? 'stovky' : 'tisíce';
+      const lookAt =
+        m === '10'
+          ? 'jednotky (poslední číslici)'
+          : m === '100'
+            ? 'desítky (druhou číslici zprava)'
+            : 'stovky (třetí číslici zprava)';
       return {
         subtitle: `Zaokrouhli na ${label}:`,
         prompt: String(n),
         answer: String(ans),
         explain: `Na ${label} je to ${ans}.`,
+        hint: `Podívej se na ${lookAt}: 0–4 zaokrouhluj dolů, 5–9 nahoru.`,
       };
     },
   },
@@ -376,10 +441,18 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
       { value: 'no-paren', label: 'Bez závorek' },
       { value: 'paren', label: 'Se závorkami' },
     ],
-    lengths: [10, 20],
+    lengths: [5, 10, 15],
     kbTip: 'Enter = ověřit / další úloha.',
     placeholder: 'Výsledek',
     changelog: [
+      {
+        version: 'v1.1.0',
+        date: '2026-12-26',
+        changes: [
+          'Sjednocena volba délky testu na 5 / 10 / 15 úloh (výchozí 5).',
+          'Přidáno tlačítko Nápověda s pravidlem přednosti operací.',
+        ],
+      },
       {
         version: 'v1.0.0',
         date: '2026-12-25',
@@ -405,6 +478,7 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
             prompt: `(${a} + ${b}) × ${c} = ?`,
             answer: String(ans),
             explain: `Nejdřív závorka: ${a} + ${b} = ${sum}, pak ${sum} × ${c} = ${ans}.`,
+            hint: 'Závorka má vždy absolutní přednost. Nejdřív spočítej součet v závorce, pak vynásob.',
           };
         }
         if (type === 1) {
@@ -419,6 +493,7 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
             prompt: `(${a} − ${b}) ÷ ${c} = ?`,
             answer: String(q),
             explain: `Nejdřív závorka: ${a} − ${b} = ${diff}, pak ${diff} ÷ ${c} = ${q}.`,
+            hint: 'Závorka má vždy přednost. Nejdřív odečti čísla v závorce, pak vyděl.',
           };
         }
         // a × (b − c)
@@ -432,6 +507,7 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
           prompt: `${a} × (${b} − ${c}) = ?`,
           answer: String(ans),
           explain: `Nejdřív závorka: ${b} − ${c} = ${diff}, pak ${a} × ${diff} = ${ans}.`,
+          hint: 'Nejdřív vypočítej rozdíl v závorce, pak výsledek vynásob číslem před ní.',
         };
       }
 
@@ -448,6 +524,7 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
           prompt: `${a} + ${b} × ${c} = ?`,
           answer: String(ans),
           explain: `Nejdřív násobení: ${b} × ${c} = ${prod}, pak ${a} + ${prod} = ${ans}.`,
+          hint: `Násobení má přednost před sčítáním! Nejdřív spočítej ${b} × ${c}, pak přičti ${a}.`,
         };
       }
       if (type === 1) {
@@ -462,6 +539,7 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
           prompt: `${a} − ${b} × ${c} = ?`,
           answer: String(ans),
           explain: `Nejdřív násobení: ${b} × ${c} = ${prod}, pak ${a} − ${prod} = ${ans}.`,
+          hint: `Násobení má přednost před odčítáním! Nejdřív spočítej ${b} × ${c} a teprve pak odečti od ${a}.`,
         };
       }
       if (type === 2) {
@@ -476,6 +554,7 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
           prompt: `${a} + ${b} ÷ ${c} = ?`,
           answer: String(ans),
           explain: `Nejdřív dělení: ${b} ÷ ${c} = ${q}, pak ${a} + ${q} = ${ans}.`,
+          hint: `Dělení má přednost před sčítáním! Nejdřív spočítej ${b} ÷ ${c}, pak přičti ${a}.`,
         };
       }
       // a − b + c >= 0 (left-to-right trap!)
@@ -489,6 +568,7 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
         prompt: `${a} − ${b} + ${c} = ?`,
         answer: String(ans),
         explain: `Zleva doprava: ${a} − ${b} = ${step}, pak ${step} + ${c} = ${ans}.`,
+        hint: `Sčítání a odčítání jsou stejně silné – počítej přesně zleva doprava: nejdřív ${a} − ${b}, pak přičti ${c}.`,
       };
     },
   },
@@ -501,10 +581,18 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
       { value: 'to-arabic', label: 'Římské → číslo' },
       { value: 'to-roman', label: 'Číslo → římské' },
     ],
-    lengths: [10, 20],
+    lengths: [5, 10, 15],
     kbTip: 'Enter = ověřit / další úloha. Velká i malá písmena se uznávají.',
     placeholder: 'Odpověď',
     changelog: [
+      {
+        version: 'v1.1.0',
+        date: '2026-12-26',
+        changes: [
+          'Sjednocena volba délky testu na 5 / 10 / 15 úloh (výchozí 5).',
+          'Přidáno tlačítko Nápověda s přehledem znaků I, V, X, L, C, D, M.',
+        ],
+      },
       {
         version: 'v1.0.0',
         date: '2026-12-25',
@@ -521,12 +609,15 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
         ? [100, 150, 200, 250, 400, 500, 750, 900, 1000, 1348, 1415, 1620, 1918, 1989, 2000, 2024, 2026][randInt(0, 16)]
         : randInt(1, 99);
       const rom = toRoman(n);
+      const romanHint =
+        'I = 1, V = 5, X = 10, L = 50, C = 100, D = 500, M = 1000. Menší znak před větším se odečítá (IV = 4, IX = 9, XL = 40, XC = 90, CD = 400, CM = 900).';
       if (toArabic) {
         return {
           subtitle: 'Převeď římské číslo na arabské:',
           prompt: rom,
           answer: String(n),
           explain: `${rom} = ${n}.`,
+          hint: romanHint,
           compareMode: 'number',
         };
       }
@@ -535,6 +626,7 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
         prompt: String(n),
         answer: rom,
         explain: `${n} = ${rom}.`,
+        hint: romanHint,
         placeholder: 'např. XIV',
         compareMode: 'text-ci',
       };
@@ -549,10 +641,18 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
       { value: 'pct-of-num', label: 'Procento z čísla' },
       { value: 'frac-to-pct', label: 'Zlomek → %' },
     ],
-    lengths: [10, 20],
+    lengths: [5, 10, 15],
     kbTip: 'Enter = ověřit / další úloha. Piš pouze číslo bez znaku %.',
     placeholder: 'Číslo',
     changelog: [
+      {
+        version: 'v1.1.0',
+        date: '2026-12-26',
+        changes: [
+          'Sjednocena volba délky testu na 5 / 10 / 15 úloh (výchozí 5).',
+          'Přidáno tlačítko Nápověda pro výpočet procent i převod zlomku na %.',
+        ],
+      },
       {
         version: 'v1.0.0',
         date: '2026-12-25',
@@ -587,6 +687,7 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
           prompt: `${n} / ${d} = ? %`,
           answer: String(pct),
           explain: `${n}/${d} = ${pct} %.`,
+          hint: `Rozšiř zlomek na jmenovatel 100 (např. 1/2 = 50/100 = 50 %), nebo vypočítej ${n} ÷ ${d} × 100.`,
         };
       }
       const pctChoices = [10, 20, 25, 50, 75, 100];
@@ -594,10 +695,19 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
       const step = pct === 25 || pct === 75 ? 4 : pct === 50 ? 2 : pct === 20 ? 5 : 10;
       const base = randInt(1, 20) * step;
       const ans = (base * pct) / 100;
+      const pctHint: Record<number, string> = {
+        10: '10 % je desetina – vyděl číslo 10.',
+        20: '20 % je pětina – vyděl číslo 5 (nebo vynásob 10 % dvěma).',
+        25: '25 % je čtvrtina – vyděl číslo 4.',
+        50: '50 % je polovina – vyděl číslo 2.',
+        75: '75 % jsou tři čtvrtiny – vyděl 4 a vynásob 3.',
+        100: '100 % je celý základ – zůstává stejné číslo.',
+      };
       return {
         subtitle: 'Vypočítej procento z čísla:',
         prompt: `${pct} % z ${base} = ?`,
         answer: String(ans),
+        hint: pctHint[pct],
         explain: `${pct} % z ${base} je ${ans}.`,
       };
     },
@@ -610,6 +720,14 @@ export const ARITHMETIC_DRILL_CONFIGS: Record<string, ArithmeticDrillConfig> = {
     title: '➕ Sčítání a odčítání',
     kind: 'add_sub',
     changelog: [
+      {
+        version: 'v1.2.0',
+        date: '2026-12-26',
+        changes: [
+          'Sjednocena volba délky testu na 5 / 10 / 15 příkladů.',
+          'Přidáno tlačítko Nápověda pro sčítání i odčítání.',
+        ],
+      },
       {
         version: 'v1.1.6',
         date: '2026-12-23',
@@ -680,6 +798,14 @@ export const ARITHMETIC_DRILL_CONFIGS: Record<string, ArithmeticDrillConfig> = {
     kind: 'mul_div',
     changelog: [
       {
+        version: 'v1.1.0',
+        date: '2026-12-26',
+        changes: [
+          'Sjednocena volba délky testu na 5 / 10 / 15 příkladů.',
+          'Přidáno tlačítko Nápověda pro násobení i dělení.',
+        ],
+      },
+      {
         version: 'v1.0.0',
         date: '2026-12-23',
         changes: [
@@ -691,6 +817,16 @@ export const ARITHMETIC_DRILL_CONFIGS: Record<string, ArithmeticDrillConfig> = {
 };
 
 export const FRACTIONS_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.2.0',
+    date: '2026-12-26',
+    changes: [
+      'Převedeno na test s volbou délky 5 / 10 / 15, závěrečným vyhodnocením a fanfárou při 100 %.',
+      'Odstraněny živé ukazatele Správně, Chyby a Série.',
+      'Chybné odpovědi se ukládají do Reparátu; upraveny nápovědy tak, aby neprozrazovaly výsledek.',
+      'Doplněno odčítání, smíšená čísla a popisky aria-label u všech vstupů.',
+    ],
+  },
   {
     version: 'v1.1.0',
     date: '2026-12-21',

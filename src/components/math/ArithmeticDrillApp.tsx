@@ -16,6 +16,7 @@ interface ArithmeticDrillAppProps {
     compareMode?: 'number';
   }) => void;
   onOpenChangelog: (entries: ChangelogEntry[]) => void;
+  onOpenPrivacy: () => void;
 }
 
 interface DrillQuestion {
@@ -40,7 +41,33 @@ const MAX_OPTIONS = [
   { value: 200, label: '200' },
   { value: 0, label: 'Bez omezení' },
 ];
-const LENGTH_OPTIONS = [5, 10];
+const LENGTH_OPTIONS = [5, 10, 15];
+
+function getDrillHint(q: DrillQuestion): string {
+  if (q.op === 'add') {
+    const unitsB = q.b % 10;
+    const toTen = 10 - (q.a % 10);
+    if (unitsB > 0 && q.a % 10 !== 0 && unitsB > toTen) {
+      return `Přes desítku: od ${q.a} do nejbližší desítky chybí ${toTen}. Nejdřív doplň desítku a pak přičti zbytek.`;
+    }
+    return `Rozlož druhé číslo (${q.b}) na desítky a jednotky a přičítej postupně.`;
+  }
+  if (q.op === 'sub') {
+    return `Rozlož odčítané číslo (${q.b}) na desítky a jednotky, nebo si pomoz připočítáním od ${q.b} do ${q.a}.`;
+  }
+  if (q.op === 'mul') {
+    if (q.b === 9 || q.a === 9) {
+      const other = q.b === 9 ? q.a : q.b;
+      return `Trik pro násobení 9: vynásob ${other} × 10 a jednou ${other} odečti.`;
+    }
+    if (q.b === 5 || q.a === 5) {
+      const other = q.b === 5 ? q.a : q.b;
+      return `Trik pro násobení 5: vynásob ${other} × 10 a výsledek vyděl 2.`;
+    }
+    return `Násobení je opakované sčítání: můžeš si menší činitel rozložit na jednodušší části (např. na 2 a zbytek).`;
+  }
+  return `Použij opačnou operaci (násobení): čím musíš vynásobit ${q.b}, abys dostal ${q.a}?`;
+}
 
 function buildQueue(
   kind: ArithmeticDrillConfig['kind'],
@@ -147,6 +174,7 @@ export function ArithmeticDrillApp({
   onResult,
   onMistake,
   onOpenChangelog,
+  onOpenPrivacy,
 }: ArithmeticDrillAppProps) {
   const [selectedTables, setSelectedTables] = useState<Set<number>>(() => new Set(ALL_TABLES));
   const [maxResult, setMaxResult] = useState(100);
@@ -160,6 +188,7 @@ export function ArithmeticDrillApp({
   const [answered, setAnswered] = useState(false);
   const [lastCorrect, setLastCorrect] = useState<boolean | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [showHint, setShowHint] = useState(false);
   const [finished, setFinished] = useState(false);
   const [showFanfareBanner, setShowFanfareBanner] = useState(false);
 
@@ -183,6 +212,7 @@ export function ArithmeticDrillApp({
       setAnswered(false);
       setLastCorrect(null);
       setFeedback(null);
+      setShowHint(false);
       setFinished(false);
       setShowFanfareBanner(false);
       answeredAtRef.current = 0;
@@ -211,6 +241,7 @@ export function ArithmeticDrillApp({
         setInputValue('');
         setAnswered(false);
         setLastCorrect(null);
+        setShowHint(false);
         setFeedback(null);
         answeredAtRef.current = 0;
       } else {
@@ -420,10 +451,19 @@ export function ArithmeticDrillApp({
                       ? 'Vyhodnotit'
                       : 'Další příklad'}
                 </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setShowHint((h) => !h)}
+                >
+                  {showHint ? 'Skrýt nápovědu' : 'Nápověda'}
+                </button>
                 <div className="selected-info">
                   {allSelected ? '(vybráno vše)' : `(vybráno: ${combinedLabel})`}
                 </div>
               </div>
+
+              {showHint && <div className="hint-box show">{getDrillHint(q)}</div>}
 
               {feedback && (
                 <div
@@ -501,6 +541,16 @@ export function ArithmeticDrillApp({
             }}
           >
             Changelog
+          </a>{' '}
+          •{' '}
+          <a
+            href="#soukromi"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenPrivacy();
+            }}
+          >
+            Ochrana soukromí &amp; informace
           </a>
         </div>
         <div>© 2026</div>
