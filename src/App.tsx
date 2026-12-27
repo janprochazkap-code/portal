@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SpellingTrainerApp } from './components/cestina/SpellingTrainerApp';
 import { VyjmenovanaSlovaApp } from './components/cestina/VyjmenovanaSlovaApp';
 import { ArithmeticDrillApp } from './components/math/ArithmeticDrillApp';
@@ -10,13 +10,17 @@ import {
 } from './components/math/mathConfigs';
 import { SessionExerciseApp } from './components/math/SessionExerciseApp';
 import { RegionMatchApp } from './components/prvouka/RegionMatchApp';
+import { DailyTasksApp } from './components/DailyTasksApp';
 import { ReparatApp } from './components/ReparatApp';
 import { StatsPage } from './components/StatsPage';
 import {
+  ACTIVE_GRADE_GROUPS,
   APPS,
   CHANGELOG,
   ChangelogEntry,
   GRADE_GROUPS,
+  GRADE_LABELS,
+  GRADE_SHORT_LABELS,
   GradeKey,
   PortalAppItem,
   PortalMistake,
@@ -27,7 +31,10 @@ import {
   applyDocumentScale,
   clampScale,
   clearPortalMistakes,
+  formatDaysCs,
+  getDailyChallengeSummary,
   loadPortalState,
+  markDailyCelebrated,
   playFanfare,
   recordPortalMistake,
   recordPortalResult,
@@ -36,6 +43,7 @@ import {
   resolvePortalMistake,
   savePortalState,
   showConfettiLayer,
+  splitAppTitle,
 } from './utils/portalCore';
 
 const INTEGRATED_APP_IDS = new Set<string>([
@@ -65,14 +73,20 @@ interface GradeVisualRow {
   segments: GradeRowSegment[];
 }
 
+const formatTaskCount = (count: number): string => {
+  if (count === 1) return '1 úloha';
+  if (count >= 2 && count <= 4) return `${count} úlohy`;
+  return `${count} úloh`;
+};
+
 const computeGridCols = (containerWidth: number): number => {
   const rootFs =
     typeof window !== 'undefined'
       ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
       : 16;
-  const minCard = 17 * rootFs;
-  const gap = 1 * rootFs;
-  return Math.max(1, Math.min(3, Math.floor((containerWidth + gap) / (minCard + gap))));
+  const minCard = 13.75 * rootFs;
+  const gap = 0.75 * rootFs;
+  return Math.max(1, Math.min(4, Math.floor((containerWidth + gap) / (minCard + gap))));
 };
 
 const buildGradeRows = (
@@ -126,19 +140,70 @@ const buildGradeRows = (
   return rows;
 };
 
+function IconHome() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+    </svg>
+  );
+}
+
+function IconBandage() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M18.2 5.8a4.2 4.2 0 0 0-5.9 0l-6.5 6.5a4.2 4.2 0 0 0 5.9 5.9l6.5-6.5a4.2 4.2 0 0 0 0-5.9Z" />
+      <path d="m10 10 4 4" />
+      <path d="m14 10-4 4" />
+    </svg>
+  );
+}
+
+function IconChart() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 3v18h18" />
+      <path d="M7 16v-4" />
+      <path d="M12 16V8" />
+      <path d="M17 16v-6" />
+    </svg>
+  );
+}
+
+function IconSliders() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="4" x2="20" y1="7" y2="7" />
+      <line x1="4" x2="20" y1="17" y2="17" />
+      <circle cx="9" cy="7" r="2.5" fill="var(--surface)" />
+      <circle cx="15" cy="17" r="2.5" fill="var(--surface)" />
+    </svg>
+  );
+}
+
+function IconChevronRight() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m9 18 6-6-6-6" />
+    </svg>
+  );
+}
+
 export default function App() {
   const [portalState, setPortalState] = useState<PortalStorageState>(() => loadPortalState());
   const [activeSubject, setActiveSubject] = useState<SubjectKey>('all');
+  const [gradeFilter, setGradeFilter] = useState<'all' | GradeKey>('all');
   const [activeAppId, setActiveAppId] = useState<string | null>(null);
+  const [returnToDaily, setReturnToDaily] = useState(false);
   const [changelogEntries, setChangelogEntries] = useState<ChangelogEntry[] | null>(null);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetDone, setResetDone] = useState(false);
   const [unattachedApp, setUnattachedApp] = useState<PortalAppItem | null>(null);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [showFanfareBanner, setShowFanfareBanner] = useState(false);
   const gridContainerRef = useRef<HTMLDivElement | null>(null);
   const [gridCols, setGridCols] = useState<number>(() =>
-    typeof window !== 'undefined' ? computeGridCols(Math.min(window.innerWidth - 48, 1104)) : 3
+    typeof window !== 'undefined' ? computeGridCols(Math.min(window.innerWidth - 310, 960)) : 3
   );
 
   useEffect(() => {
@@ -161,7 +226,7 @@ export default function App() {
     }
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
-  }, [activeSubject, activeAppId, portalState.scale]);
+  }, [activeSubject, gradeFilter, activeAppId, portalState.scale]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -170,6 +235,7 @@ export default function App() {
         setPrivacyOpen(false);
         setConfirmReset(false);
         setUnattachedApp(null);
+        setMobileSheetOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -244,34 +310,120 @@ export default function App() {
     }
   };
 
+  const handleResetFilters = () => {
+    setActiveSubject('all');
+    setGradeFilter('all');
+  };
+
   const handleTestFanfare = () => {
     playFanfare();
     showConfettiLayer();
     setShowFanfareBanner(true);
   };
 
-  const filteredApps =
-    activeSubject === 'all' ? APPS : APPS.filter((a) => a.subject === activeSubject);
+  const subjectFilteredApps = useMemo(
+    () => (activeSubject === 'all' ? APPS : APPS.filter((a) => a.subject === activeSubject)),
+    [activeSubject]
+  );
 
-  const groupedApps = GRADE_GROUPS.map((group) => ({
-    ...group,
-    items: filteredApps.filter((a) => a.grade === group.key),
-  })).filter((group) => group.items.length > 0);
+  const gradeCounts = useMemo(() => {
+    const map = new Map<GradeKey, number>();
+    subjectFilteredApps.forEach((app) => {
+      map.set(app.grade, (map.get(app.grade) || 0) + 1);
+    });
+    return map;
+  }, [subjectFilteredApps]);
 
-  const gradeRows = buildGradeRows(groupedApps, gridCols);
+  const filteredApps = useMemo(
+    () =>
+      gradeFilter === 'all'
+        ? subjectFilteredApps
+        : subjectFilteredApps.filter((a) => a.grade === gradeFilter),
+    [subjectFilteredApps, gradeFilter]
+  );
 
-  const modalOpen = Boolean(changelogEntries || privacyOpen || unattachedApp);
+  const groupedApps = useMemo(
+    () =>
+      GRADE_GROUPS.map((group) => ({
+        ...group,
+        items: filteredApps.filter((a) => a.grade === group.key),
+      })).filter((group) => group.items.length > 0),
+    [filteredApps]
+  );
 
+  const gradeRows = useMemo(() => buildGradeRows(groupedApps, gridCols), [groupedApps, gridCols]);
+
+  const dailySummary = useMemo(() => getDailyChallengeSummary(portalState), [portalState]);
+
+  useEffect(() => {
+    const celebratedDay = portalState.dailyChallenge?.lastCelebratedDay;
+    if (dailySummary.allDoneToday && celebratedDay !== dailySummary.dateKey) {
+      playFanfare();
+      showConfettiLayer();
+      const updated = markDailyCelebrated(dailySummary.dateKey);
+      setPortalState({ ...updated });
+    }
+  }, [dailySummary.allDoneToday, dailySummary.dateKey, portalState.dailyChallenge?.lastCelebratedDay]);
+
+  const handleAppBack = useCallback(() => {
+    if (returnToDaily) {
+      setReturnToDaily(false);
+      setActiveAppId('portal_daily');
+    } else {
+      setActiveAppId(null);
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [returnToDaily]);
+
+  const handleLaunchFromDaily = useCallback((app: PortalAppItem) => {
+    if (INTEGRATED_APP_IDS.has(app.id)) {
+      setReturnToDaily(true);
+      setActiveAppId(app.id);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    } else {
+      setShowFanfareBanner(false);
+      setUnattachedApp(app);
+    }
+  }, []);
+
+  const hasActiveFilter = activeSubject !== 'all' || gradeFilter !== 'all';
+  const modalOpen = Boolean(changelogEntries || privacyOpen || unattachedApp || mobileSheetOpen);
   const mistakes = portalState.mistakes || [];
+
+  const headingText =
+    gradeFilter === 'all'
+      ? TITLES[activeSubject] || 'Předmět'
+      : `${TITLES[activeSubject]} · ${GRADE_LABELS[gradeFilter]}`;
 
   const renderActiveApp = () => {
     if (!activeAppId) return null;
+
+    if (activeAppId === 'portal_daily') {
+      return (
+        <DailyTasksApp
+          summary={dailySummary}
+          onBack={() => {
+            setReturnToDaily(false);
+            setActiveAppId(null);
+            window.scrollTo({ top: 0, behavior: 'auto' });
+          }}
+          onLaunchTask={handleLaunchFromDaily}
+          onOpenChangelog={handleOpenChangelog}
+          onOpenPrivacy={handleOpenPrivacy}
+        />
+      );
+    }
 
     if (activeAppId === 'portal_stats') {
       return (
         <StatsPage
           portalState={portalState}
-          onBack={() => setActiveAppId(null)}
+          gradeFilter={gradeFilter}
+          onGradeFilterChange={setGradeFilter}
+          onBack={() => {
+            setReturnToDaily(false);
+            setActiveAppId(null);
+          }}
           onResetStats={handleResetStats}
           onOpenChangelog={handleOpenChangelog}
           onOpenPrivacy={handleOpenPrivacy}
@@ -284,7 +436,10 @@ export default function App() {
         <ReparatApp
           mistakes={mistakes}
           modalOpen={modalOpen}
-          onBack={() => setActiveAppId(null)}
+          onBack={() => {
+            setReturnToDaily(false);
+            setActiveAppId(null);
+          }}
           onResult={handleRecordResult}
           onResolveMistake={handleResolveMistake}
           onClearAll={handleClearMistakes}
@@ -298,7 +453,7 @@ export default function App() {
       return (
         <FractionsApp
           modalOpen={modalOpen}
-          onBack={() => setActiveAppId(null)}
+          onBack={handleAppBack}
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
           onOpenChangelog={handleOpenChangelog}
@@ -311,7 +466,7 @@ export default function App() {
       return (
         <ClockTimeApp
           modalOpen={modalOpen}
-          onBack={() => setActiveAppId(null)}
+          onBack={handleAppBack}
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
           onOpenChangelog={handleOpenChangelog}
@@ -324,7 +479,7 @@ export default function App() {
       return (
         <VyjmenovanaSlovaApp
           modalOpen={modalOpen}
-          onBack={() => setActiveAppId(null)}
+          onBack={handleAppBack}
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
           onOpenChangelog={handleOpenChangelog}
@@ -337,7 +492,7 @@ export default function App() {
       return (
         <SpellingTrainerApp
           modalOpen={modalOpen}
-          onBack={() => setActiveAppId(null)}
+          onBack={handleAppBack}
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
           onOpenChangelog={handleOpenChangelog}
@@ -351,7 +506,7 @@ export default function App() {
         <RegionMatchApp
           variant="kraje"
           modalOpen={modalOpen}
-          onBack={() => setActiveAppId(null)}
+          onBack={handleAppBack}
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
           onOpenChangelog={handleOpenChangelog}
@@ -365,7 +520,7 @@ export default function App() {
         <RegionMatchApp
           variant="okresy"
           modalOpen={modalOpen}
-          onBack={() => setActiveAppId(null)}
+          onBack={handleAppBack}
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
           onOpenChangelog={handleOpenChangelog}
@@ -380,7 +535,7 @@ export default function App() {
         <ArithmeticDrillApp
           config={drillConfig}
           modalOpen={modalOpen}
-          onBack={() => setActiveAppId(null)}
+          onBack={handleAppBack}
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
           onOpenChangelog={handleOpenChangelog}
@@ -395,7 +550,7 @@ export default function App() {
         <SessionExerciseApp
           config={sessionConfig}
           modalOpen={modalOpen}
-          onBack={() => setActiveAppId(null)}
+          onBack={handleAppBack}
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
           onOpenChangelog={handleOpenChangelog}
@@ -407,169 +562,558 @@ export default function App() {
     return null;
   };
 
+  const openDaily = () => {
+    setReturnToDaily(false);
+    setActiveAppId('portal_daily');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const openStats = () => {
+    setReturnToDaily(false);
+    setActiveAppId('portal_stats');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const openReparat = () => {
+    setReturnToDaily(false);
+    setActiveAppId('portal_reparat');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
   return (
     <>
       {activeAppId ? (
         renderActiveApp()
       ) : (
-        <>
-          <header className="header-top">
-            <button
-              type="button"
-              className="brand"
-              onClick={() => setActiveSubject('all')}
-            >
-              📚 Školní Portál
-            </button>
-            <div className="header-controls">
-              <div className="scale-control" aria-label="Velikost písma">
-                <button type="button" onClick={() => changeScale(-5)}>
-                  A-
-                </button>
-                <span id="scaleValue">{portalState.scale} %</span>
-                <button type="button" onClick={() => changeScale(5)}>
-                  A+
-                </button>
-              </div>
+        <div className="portal-root">
+          {/* Desktop header */}
+          <header className="portal-desktop-header">
+            <div className="portal-brand-cluster">
+              <button type="button" className="brand portal-brand" onClick={handleResetFilters}>
+                📚 Školní Portál
+              </button>
+              <span className="portal-header-sep" aria-hidden="true">|</span>
+              <button
+                type="button"
+                className={`daily-header-btn${dailySummary.allDoneToday ? ' done' : ''}`}
+                onClick={openDaily}
+              >
+                <span aria-hidden="true">{dailySummary.allDoneToday ? '✅' : '🔥'}</span>
+                <span>Denní úkoly</span>
+                <span className="daily-header-count">
+                  {dailySummary.allDoneToday
+                    ? 'Splněno'
+                    : `${dailySummary.doneCount}/${dailySummary.totalCount}`}
+                </span>
+              </button>
             </div>
+
+            <nav className="desktop-subject-nav" aria-label="Předměty">
+              {SUBJECT_TABS.map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  className={`desktop-nav-link${activeSubject === tab.key ? ' active' : ''}`}
+                  onClick={() => setActiveSubject(tab.key)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </nav>
           </header>
 
-          <nav className="subject-nav" id="subjectNav" aria-label="Předměty">
-            {SUBJECT_TABS.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                className={`subject-tab${activeSubject === tab.key ? ' active' : ''}`}
-                onClick={() => setActiveSubject(tab.key)}
-              >
-                {tab.label}
+          {/* Mobile compact sticky header */}
+          <header className="portal-mobile-header">
+            <div className="mobile-brand-cluster">
+              <button type="button" className="brand portal-brand-mobile" onClick={handleResetFilters}>
+                📚 Školní Portál
               </button>
-            ))}
+              <span className="portal-header-sep" aria-hidden="true">|</span>
+              <button
+                type="button"
+                className={`daily-header-btn mobile${dailySummary.allDoneToday ? ' done' : ''}`}
+                onClick={openDaily}
+                aria-label={`Denní úkoly: ${dailySummary.doneCount} z ${dailySummary.totalCount} splněno`}
+              >
+                <span aria-hidden="true">{dailySummary.allDoneToday ? '✅' : '🔥'}</span>
+                <span>{dailySummary.doneCount}/{dailySummary.totalCount}</span>
+              </button>
+            </div>
             <button
               type="button"
-              className="subject-tab subject-tab-stats"
-              onClick={() => {
-                setActiveAppId('portal_stats');
-                window.scrollTo({ top: 0, behavior: 'auto' });
-              }}
+              className="mobile-filter-trigger"
+              onClick={() => setMobileSheetOpen(true)}
+              aria-label="Nastavení písma a filtrů"
             >
-              📊 Statistiky
+              <IconSliders />
+              <span>{gradeFilter === 'all' ? `${portalState.scale} %` : GRADE_SHORT_LABELS[gradeFilter]}</span>
             </button>
-          </nav>
+          </header>
 
-          <main className="container">
-            <h2 className="section-title" id="sectionTitle">
-              {TITLES[activeSubject] || 'Předmět'}
-            </h2>
+          {/* Desktop 2-column workspace */}
+          <div className="portal-desktop-shell">
+            <aside className="portal-sidebar" aria-label="Filtr podle ročníku">
+              <div className="sidebar-group">
+                <div className="sidebar-heading">Ročník</div>
+                <div className="sidebar-list" role="group" aria-label="Filtr podle ročníku">
+                  <button
+                    type="button"
+                    className={`sidebar-item${gradeFilter === 'all' ? ' active' : ''}`}
+                    onClick={() => setGradeFilter('all')}
+                  >
+                    <span>Všechny ročníky</span>
+                    <span className="sidebar-count">{subjectFilteredApps.length}</span>
+                  </button>
+                  {ACTIVE_GRADE_GROUPS.map((g) => {
+                    const count = gradeCounts.get(g.key) || 0;
+                    const isEmpty = count === 0;
+                    return (
+                      <button
+                        key={g.key}
+                        type="button"
+                        className={`sidebar-item${gradeFilter === g.key ? ' active' : ''}${isEmpty ? ' muted' : ''}`}
+                        onClick={() => setGradeFilter(g.key)}
+                      >
+                        <span>{g.label}</span>
+                        <span className="sidebar-count">{count}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-            {filteredApps.length === 0 ? (
-              <section className="apps-grid" id="appsGrid">
-                <div className="empty-state">
-                  V sekci <strong>{TITLES[activeSubject]}</strong> zatím nejsou žádné přidané
-                  aplikace.
+              <div className="sidebar-divider" />
+
+              <div className="sidebar-group">
+                <div className="sidebar-heading">Zobrazení</div>
+                <div className="scale-control sidebar-scale" aria-label="Velikost písma">
+                  <button type="button" onClick={() => changeScale(-5)} aria-label="Zmenšit písmo">
+                    A-
+                  </button>
+                  <span>{portalState.scale} %</span>
+                  <button type="button" onClick={() => changeScale(5)} aria-label="Zvětšit písmo">
+                    A+
+                  </button>
+                </div>
+              </div>
+
+              <div className="sidebar-divider" />
+
+              <div className="sidebar-group">
+                <div className="sidebar-heading">Procvičování</div>
+                <div className="sidebar-list">
+                  <button
+                    type="button"
+                    className="sidebar-item"
+                    disabled={mistakes.length === 0}
+                    onClick={openReparat}
+                  >
+                    <span>🩹 Reparát</span>
+                    <span className={`sidebar-count${mistakes.length > 0 ? ' err' : ''}`}>
+                      {mistakes.length}
+                    </span>
+                  </button>
+                  <button type="button" className="sidebar-item" onClick={openStats}>
+                    <span>📊 Statistiky</span>
+                    <span className="sidebar-count">→</span>
+                  </button>
+                </div>
+              </div>
+            </aside>
+
+            <main className="portal-desktop-main">
+              <div className="portal-title-bar">
+                <div className="portal-title-meta">
+                  <h1 className="section-title portal-main-heading">{headingText}</h1>
+                  <span className="portal-count-text">{formatTaskCount(filteredApps.length)}</span>
+                </div>
+                {hasActiveFilter && (
+                  <button
+                    type="button"
+                    className="stats-clear-btn"
+                    onClick={handleResetFilters}
+                  >
+                    Zrušit filtry
+                  </button>
+                )}
+              </div>
+
+              {filteredApps.length === 0 ? (
+                <section className="empty-state portal-empty-state">
+                  <p>
+                    Pro zvolenou kombinaci (<strong>{TITLES[activeSubject]}</strong>
+                    {gradeFilter !== 'all' ? ` · ${GRADE_LABELS[gradeFilter]}` : ''}) zatím nejsou
+                    přidané žádné úlohy.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleResetFilters}
+                  >
+                    Zobrazit všechny úlohy
+                  </button>
+                </section>
+              ) : gradeFilter === 'all' ? (
+                <div className="grade-sections" ref={gridContainerRef}>
+                  {gradeRows.map((row) => (
+                    <div
+                      className={`grade-row${row.compactTop ? ' grade-row-compact' : ''}`}
+                      key={row.id}
+                      style={{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }}
+                    >
+                      {row.segments.map((seg) => (
+                        <section
+                          className="grade-segment"
+                          key={`${row.id}-${seg.key}`}
+                          style={{ gridColumn: `span ${seg.items.length}` }}
+                        >
+                          {seg.showHeader && (
+                            <h2 className="grade-group-title">
+                              <button
+                                type="button"
+                                className="grade-header-btn"
+                                onClick={() => setGradeFilter(seg.key)}
+                                title={`Zobrazit jen ${seg.label}`}
+                              >
+                                {seg.isContinuation ? (
+                                  <>
+                                    <span className="grade-group-label-cont">{seg.label}</span>
+                                    <span className="grade-group-count">(pokr.)</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <span>{seg.label}</span>
+                                    <span className="grade-group-count">({seg.totalCount})</span>
+                                  </>
+                                )}
+                              </button>
+                            </h2>
+                          )}
+                          <div
+                            className="grade-segment-grid"
+                            style={{
+                              gridTemplateColumns: `repeat(${seg.items.length}, minmax(0, 1fr))`,
+                            }}
+                          >
+                            {seg.items.map((app) => {
+                              const { icon, name } = splitAppTitle(app.title);
+                              return (
+                                <article className="app-card" key={app.id}>
+                                  <div className="app-card-top">
+                                    <span className="app-card-icon" aria-hidden="true">
+                                      {icon}
+                                    </span>
+                                    <div className="app-card-meta">
+                                      <div className="app-card-kicker">
+                                        {TITLES[app.subject]}
+                                        <span aria-hidden="true"> · </span>
+                                        {GRADE_SHORT_LABELS[app.grade]}
+                                      </div>
+                                      <h3 className="app-card-title">{name}</h3>
+                                    </div>
+                                  </div>
+                                  <p>{app.desc}</p>
+                                  {app.ready ? (
+                                    <button
+                                      type="button"
+                                      className="btn btn-primary"
+                                      onClick={() => handleLaunchApp(app)}
+                                    >
+                                      Spustit
+                                    </button>
+                                  ) : (
+                                    <button type="button" className="btn btn-secondary" disabled>
+                                      Připravujeme
+                                    </button>
+                                  )}
+                                </article>
+                              );
+                            })}
+                          </div>
+                        </section>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="apps-grid desktop-single-grade-grid">
+                  {filteredApps.map((app) => {
+                    const { icon, name } = splitAppTitle(app.title);
+                    return (
+                      <article className="app-card" key={app.id}>
+                        <div className="app-card-top">
+                          <span className="app-card-icon" aria-hidden="true">
+                            {icon}
+                          </span>
+                          <div className="app-card-meta">
+                            <div className="app-card-kicker">
+                              {TITLES[app.subject]}
+                              <span aria-hidden="true"> · </span>
+                              {GRADE_SHORT_LABELS[app.grade]}
+                            </div>
+                            <h3 className="app-card-title">{name}</h3>
+                          </div>
+                        </div>
+                        <p>{app.desc}</p>
+                        {app.ready ? (
+                          <button
+                            type="button"
+                            className="btn btn-primary"
+                            onClick={() => handleLaunchApp(app)}
+                          >
+                            Spustit
+                          </button>
+                        ) : (
+                          <button type="button" className="btn btn-secondary" disabled>
+                            Připravujeme
+                          </button>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+
+              <section className={`reparat-card${mistakes.length === 0 ? ' clean' : ''}`}>
+                <div className="reparat-info">
+                  <strong>
+                    🩹 Reparát{' '}
+                    {mistakes.length > 0 ? `· ${mistakes.length} k opravě` : '· bez chyb'}
+                  </strong>
+                  <p>
+                    {mistakes.length > 0
+                      ? 'Procvič si úlohy, ve kterých ses naposledy spletl. Po správné odpovědi zmizí.'
+                      : 'Momentálně nemáš uložené žádné chyby. Jakmile se někde spleteš, objeví se tady.'}
+                  </p>
+                </div>
+                <div className="reparat-actions">
+                  <button
+                    type="button"
+                    className={mistakes.length > 0 ? 'btn btn-primary' : 'btn btn-secondary'}
+                    disabled={mistakes.length === 0}
+                    onClick={openReparat}
+                  >
+                    Spustit reparát
+                  </button>
                 </div>
               </section>
-            ) : (
-              <div className="grade-sections" id="appsGrid" ref={gridContainerRef}>
-                {gradeRows.map((row) => (
-                  <div
-                    className={`grade-row${row.compactTop ? ' grade-row-compact' : ''}`}
-                    key={row.id}
-                    style={{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }}
+            </main>
+          </div>
+
+          {/* Mobile ergonomic touch layout */}
+          <main className="portal-mobile-main">
+            <div className="mobile-strip-wrap">
+              <div className="mobile-subject-strip" role="group" aria-label="Předměty">
+                {SUBJECT_TABS.map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    className={`mobile-subject-tab${activeSubject === tab.key ? ' active' : ''}`}
+                    onClick={() => setActiveSubject(tab.key)}
                   >
-                    {row.segments.map((seg) => (
-                      <section
-                        className="grade-segment"
-                        key={`${row.id}-${seg.key}`}
-                        style={{ gridColumn: `span ${seg.items.length}` }}
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mobile-strip-wrap">
+              <div className="mobile-grade-strip" role="group" aria-label="Filtr podle ročníku">
+                <button
+                  type="button"
+                  className={`mobile-grade-btn${gradeFilter === 'all' ? ' active' : ''}`}
+                  onClick={() => setGradeFilter('all')}
+                >
+                  Vše ({subjectFilteredApps.length})
+                </button>
+                {ACTIVE_GRADE_GROUPS.map((g) => {
+                  const count = gradeCounts.get(g.key) || 0;
+                  return (
+                    <button
+                      key={g.key}
+                      type="button"
+                      className={`mobile-grade-btn${gradeFilter === g.key ? ' active' : ''}${count === 0 ? ' muted' : ''}`}
+                      onClick={() => setGradeFilter(g.key)}
+                    >
+                      {GRADE_SHORT_LABELS[g.key]} ({count})
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <section
+              className={`mobile-daily-card${dailySummary.allDoneToday ? ' done' : ''}`}
+              aria-label="Dnešní úkoly"
+            >
+              <div className="mobile-daily-head">
+                <div className="mobile-daily-title">
+                  <span aria-hidden="true">{dailySummary.allDoneToday ? '✅' : '🔥'}</span>
+                  <strong>Dnešní úkoly</strong>
+                  <span className="mobile-daily-progress">
+                    {dailySummary.doneCount}/{dailySummary.totalCount}
+                  </span>
+                </div>
+                <span className="mobile-daily-streak">
+                  Série: {dailySummary.currentStreak} {formatDaysCs(dailySummary.currentStreak)}
+                </span>
+              </div>
+              <div className="mobile-daily-rows">
+                {dailySummary.tasks.map((task) => {
+                  const { icon, name } = splitAppTitle(task.app.title);
+                  const pct = Math.round((task.answered / task.goal) * 100);
+                  return (
+                    <button
+                      key={task.app.id}
+                      type="button"
+                      className={`mobile-daily-row${task.done ? ' done' : ''}`}
+                      onClick={() => handleLaunchApp(task.app)}
+                    >
+                      <span className="mobile-daily-icon" aria-hidden="true">
+                        {task.done ? '✓' : icon}
+                      </span>
+                      <span className="mobile-daily-row-body">
+                        <span className="mobile-daily-row-top">
+                          <span className="mobile-daily-row-title">{name}</span>
+                          <span className={`mobile-daily-row-count${task.done ? ' done' : ''}`}>
+                            {task.done ? 'Splněno' : `${task.answered}/${task.goal}`}
+                          </span>
+                        </span>
+                        <span className="daily-progress-bar compact" aria-hidden="true">
+                          <span
+                            className={`daily-progress-fill${task.done ? ' done' : ''}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </span>
+                      </span>
+                      <span className="mobile-task-chevron">
+                        <IconChevronRight />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {mistakes.length > 0 && (
+              <button type="button" className="mobile-reparat-banner" onClick={openReparat}>
+                <span className="mobile-reparat-icon" aria-hidden="true">🩹</span>
+                <span className="mobile-reparat-text">
+                  <strong>Reparát · {mistakes.length} k opravě</strong>
+                  <span>Procvič si poslední chyby</span>
+                </span>
+                <IconChevronRight />
+              </button>
+            )}
+
+            <div className="mobile-summary-bar">
+              <span className="mobile-summary-title">{headingText}</span>
+              <span className="mobile-summary-count">{formatTaskCount(filteredApps.length)}</span>
+            </div>
+
+            {filteredApps.length === 0 ? (
+              <section className="empty-state portal-empty-state">
+                <p>
+                  Pro zvolenou kombinaci (<strong>{TITLES[activeSubject]}</strong>
+                  {gradeFilter !== 'all' ? ` · ${GRADE_LABELS[gradeFilter]}` : ''}) zatím nejsou
+                  žádné úlohy.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={handleResetFilters}
+                >
+                  Zrušit filtry
+                </button>
+              </section>
+            ) : (
+              <div className="mobile-grade-list">
+                {groupedApps.map((group) => (
+                  <section className="mobile-grade-section" key={group.key}>
+                    <div className="mobile-grade-heading">
+                      <button
+                        type="button"
+                        className="grade-header-btn"
+                        onClick={() =>
+                          setGradeFilter(gradeFilter === group.key ? 'all' : group.key)
+                        }
                       >
-                        {seg.showHeader && (
-                          <h3 className="grade-group-title">
-                            {seg.isContinuation ? (
-                              <>
-                                <span className="grade-group-label-cont">{seg.label}</span>
-                                <span className="grade-group-count">(pokr.)</span>
-                              </>
-                            ) : (
-                              <>
-                                {seg.label}{' '}
-                                <span className="grade-group-count">({seg.totalCount})</span>
-                              </>
-                            )}
-                          </h3>
-                        )}
-                        <div
-                          className="grade-segment-grid"
-                          style={{
-                            gridTemplateColumns: `repeat(${seg.items.length}, minmax(0, 1fr))`,
-                          }}
+                        <span>{group.label}</span>
+                        <span className="grade-group-count">({group.items.length})</span>
+                      </button>
+                      {gradeFilter === group.key && (
+                        <button
+                          type="button"
+                          className="stats-clear-btn"
+                          onClick={() => setGradeFilter('all')}
                         >
-                          {seg.items.map((app) => (
-                            <article className="app-card" key={app.id}>
-                              <div className="app-card-header">
-                                <div>
-                                  <div className="app-category">
-                                    {TITLES[app.subject] || app.subject}
-                                  </div>
-                                  <strong>{app.title}</strong>
-                                </div>
-                                <span className="badge">
-                                  {app.ready ? 'Dostupné' : 'Připravujeme'}
-                                </span>
-                              </div>
-                              <p>{app.desc}</p>
-                              {app.ready ? (
-                                <button
-                                  type="button"
-                                  className="btn btn-primary"
-                                  onClick={() => handleLaunchApp(app)}
-                                >
-                                  Spustit
-                                </button>
-                              ) : (
-                                <button type="button" className="btn btn-secondary" disabled>
-                                  Nedostupné
-                                </button>
-                              )}
-                            </article>
-                          ))}
-                        </div>
-                      </section>
-                    ))}
-                  </div>
+                          Všechny
+                        </button>
+                      )}
+                    </div>
+                    <div className="mobile-task-group">
+                      {group.items.map((app) => {
+                        const { icon, name } = splitAppTitle(app.title);
+                        return (
+                          <button
+                            key={app.id}
+                            type="button"
+                            className="mobile-task-row"
+                            disabled={!app.ready}
+                            onClick={() => handleLaunchApp(app)}
+                          >
+                            <span className="mobile-task-icon" aria-hidden="true">
+                              {icon}
+                            </span>
+                            <span className="mobile-task-body">
+                              <span className="mobile-task-title">{name}</span>
+                              <span className="mobile-task-desc">{app.desc}</span>
+                              <span className="mobile-task-meta">
+                                {TITLES[app.subject]}
+                                <span aria-hidden="true"> · </span>
+                                {GRADE_SHORT_LABELS[app.grade]}
+                                {!app.ready ? ' · Připravujeme' : ''}
+                              </span>
+                            </span>
+                            <span className="mobile-task-chevron">
+                              <IconChevronRight />
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
                 ))}
               </div>
             )}
 
-            <section className={`reparat-card${mistakes.length === 0 ? ' clean' : ''}`}>
-              <div className="reparat-info">
-                <strong>
-                  🩹 Reparát{' '}
-                  {mistakes.length > 0 ? `(${mistakes.length} k opravě)` : '(bez chyb)'}
-                </strong>
-                <p>
-                  {mistakes.length > 0
-                    ? 'Procvič si úlohy, ve kterých ses naposledy spletl. Po správné odpovědi zmizí.'
-                    : 'Momentálně nemáš uložené žádné chyby. Jakmile se někde spleteš, objeví se tady.'}
-                </p>
-              </div>
-              <div className="reparat-actions">
-                <button
-                  type="button"
-                  className={mistakes.length > 0 ? 'btn btn-primary' : 'btn btn-secondary'}
-                  disabled={mistakes.length === 0}
-                  onClick={() => {
-                    setActiveAppId('portal_reparat');
-                    window.scrollTo({ top: 0, behavior: 'auto' });
-                  }}
-                >
-                  Spustit reparát
-                </button>
-              </div>
-            </section>
+            <div className="mobile-footer-links">
+              <span>{CHANGELOG[0].version}</span>
+              <span aria-hidden="true">·</span>
+              <a
+                href="#changelog"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleOpenChangelog(CHANGELOG);
+                }}
+              >
+                Changelog
+              </a>
+              <span aria-hidden="true">·</span>
+              <a
+                href="#soukromi"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleOpenPrivacy();
+                }}
+              >
+                Soukromí
+              </a>
+            </div>
           </main>
 
-          <footer className="footer">
+          {/* Desktop Footer */}
+          <footer className="footer portal-desktop-footer">
             <div>
               <span id="appVersion">{CHANGELOG[0].version}</span> •{' '}
               <a
@@ -594,7 +1138,143 @@ export default function App() {
             </div>
             <div>© 2026</div>
           </footer>
-        </>
+
+          {/* Mobile fixed bottom navigation bar */}
+          <nav className="mobile-bottom-nav" aria-label="Hlavní navigace">
+            <button
+              type="button"
+              className="mobile-tab-item active"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            >
+              <IconHome />
+              <span>Úkoly</span>
+            </button>
+            <button
+              type="button"
+              className="mobile-tab-item"
+              disabled={mistakes.length === 0}
+              onClick={openReparat}
+            >
+              <IconBandage />
+              <span>{mistakes.length > 0 ? `Reparát (${mistakes.length})` : 'Reparát'}</span>
+            </button>
+            <button type="button" className="mobile-tab-item" onClick={openStats}>
+              <IconChart />
+              <span>Statistiky</span>
+            </button>
+            <button
+              type="button"
+              className={`mobile-tab-item${mobileSheetOpen ? ' active' : ''}`}
+              onClick={() => setMobileSheetOpen(true)}
+            >
+              <IconSliders />
+              <span>Filtry</span>
+            </button>
+          </nav>
+
+          {/* Mobile Bottom Sheet for Filters & Font Scale */}
+          <div
+            className={`mobile-sheet-backdrop${mobileSheetOpen ? ' open' : ''}`}
+            aria-hidden={!mobileSheetOpen}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setMobileSheetOpen(false);
+            }}
+          >
+            <div
+              className="mobile-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="mobileSheetTitle"
+            >
+              <div className="mobile-sheet-handle" aria-hidden="true" />
+              <div className="mobile-sheet-header">
+                <h2 id="mobileSheetTitle">Filtry a zobrazení</h2>
+                <button
+                  type="button"
+                  className="modal-close"
+                  onClick={() => setMobileSheetOpen(false)}
+                  aria-label="Zavřít"
+                >
+                  &times;
+                </button>
+              </div>
+
+              <div className="mobile-sheet-section">
+                <div className="mobile-sheet-label">Předmět</div>
+                <div className="mobile-sheet-grid">
+                  {SUBJECT_TABS.map((tab) => (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      className={`mobile-sheet-option${activeSubject === tab.key ? ' active' : ''}`}
+                      onClick={() => setActiveSubject(tab.key)}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mobile-sheet-section">
+                <div className="mobile-sheet-label">Ročník</div>
+                <div className="mobile-sheet-grid">
+                  <button
+                    type="button"
+                    className={`mobile-sheet-option${gradeFilter === 'all' ? ' active' : ''}`}
+                    onClick={() => setGradeFilter('all')}
+                  >
+                    Vše ({subjectFilteredApps.length})
+                  </button>
+                  {ACTIVE_GRADE_GROUPS.map((g) => {
+                    const count = gradeCounts.get(g.key) || 0;
+                    return (
+                      <button
+                        key={g.key}
+                        type="button"
+                        className={`mobile-sheet-option${gradeFilter === g.key ? ' active' : ''}${count === 0 ? ' muted' : ''}`}
+                        onClick={() => setGradeFilter(g.key)}
+                      >
+                        {g.label} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="mobile-sheet-section">
+                <div className="mobile-sheet-label">Velikost písma</div>
+                <div className="scale-control mobile-sheet-scale" aria-label="Velikost písma">
+                  <button type="button" onClick={() => changeScale(-5)}>
+                    A- Menší
+                  </button>
+                  <span>{portalState.scale} %</span>
+                  <button type="button" onClick={() => changeScale(5)}>
+                    A+ Větší
+                  </button>
+                </div>
+              </div>
+
+              <div className="mobile-sheet-footer">
+                {hasActiveFilter && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary mobile-sheet-cta"
+                    onClick={handleResetFilters}
+                  >
+                    Zrušit filtry
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-primary mobile-sheet-cta"
+                  onClick={() => setMobileSheetOpen(false)}
+                >
+                  Zobrazit ({filteredApps.length})
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Shared Changelog Modal */}
@@ -673,7 +1353,8 @@ export default function App() {
             <ul>
               <li>zvolenou velikost písma (A-/A+),</li>
               <li>statistiky procvičování (Dnes / Celkové),</li>
-              <li>seznam chybných odpovědí pro režim Reparát.</li>
+              <li>seznam chybných odpovědí pro režim Reparát,</li>
+              <li>splněné denní úkoly, sérii a nejlepší rekord.</li>
             </ul>
             <p>
               Data zůstávají uložena přímo ve vašem zařízení, dokud je sami nesmažete.
@@ -768,7 +1449,7 @@ export default function App() {
               Provozovatel: osobní nekomerční vzdělávací projekt – Školní Portál (2026).
               Samostatný kontaktní e-mail bude doplněn před veřejným spuštěním webu.
             </p>
-            <p className="info-meta">Poslední aktualizace: 26. 12. 2026</p>
+            <p className="info-meta">Poslední aktualizace: 27. 12. 2026</p>
           </div>
         </div>
       </div>

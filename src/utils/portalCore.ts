@@ -41,11 +41,36 @@ export interface PortalMistake {
   ts: number;
 }
 
+export interface DailyChallengeRecord {
+  completedDays: string[];
+  bestStreak: number;
+  lastCelebratedDay?: string;
+}
+
+export interface DailyTaskStatus {
+  app: PortalAppItem;
+  answered: number;
+  goal: number;
+  done: boolean;
+}
+
+export interface DailyChallengeSummary {
+  dateKey: string;
+  tasks: DailyTaskStatus[];
+  doneCount: number;
+  totalCount: number;
+  allDoneToday: boolean;
+  currentStreak: number;
+  bestStreak: number;
+  totalCompletedDays: number;
+}
+
 export interface PortalStorageState {
   scale: number;
   profile: string;
   stats: Record<string, Record<string, AppStats>>;
   mistakes: PortalMistake[];
+  dailyChallenge: DailyChallengeRecord;
 }
 
 export interface SummaryStats {
@@ -54,8 +79,27 @@ export interface SummaryStats {
 }
 
 export const STORAGE_KEY = 'skolni_portal_data_v1';
+export const DAILY_TASK_GOAL = 5;
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.5.0',
+    date: '2026-12-27',
+    changes: [
+      'Přidány Denní úkoly (3 krátké úkoly každý den, každý přesně na 5 odpovědí) se zvýrazněným odkazem v horní liště hned vedle názvu Školní Portál.',
+      'Na mobilních telefonech přidána kompaktní karta Dnešní úkoly se 3 klepacími řádky hned nad seznamem úloh.',
+      'Přidáno ukládání série po sobě jdoucích splněných dní, historického rekordu a celkového počtu splněných dní (viditelné i na stránce Statistiky).',
+    ],
+  },
+  {
+    version: 'v1.4.0',
+    date: '2026-12-26',
+    changes: [
+      'Na hlavní stránce přidáno filtrování her a úkolů podle ročníků ZŠ (shodné se Statistikami, včetně synchronizace filtru mezi přehledem a statistikami).',
+      'Vytvořen samostatný layout pro počítače (levý panel s předměty a ročníky, mřížka karet) a pro mobilní telefony (spodní lišta pro palec, posuvné volby ročníku, kompaktní řádkový seznam a spodní vysouvací panel nastavení).',
+      'Vylepšena ergonomie ovládacích prvků na dotykových displejích (větší klepací plochy a bezpečné okraje obrazovky).',
+    ],
+  },
   {
     version: 'v1.3.7',
     date: '2026-12-26',
@@ -309,12 +353,195 @@ export const TITLES: Record<SubjectKey, string> = {
   prvouka: 'Prvouka',
 };
 
-const getTodayKey = () => {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+export const GRADE_SHORT_LABELS: Record<GradeKey, string> = {
+  '1': '1. roč.',
+  '2': '2. roč.',
+  '3': '3. roč.',
+  '4': '4. roč.',
+  '5': '5. roč.',
+  '6': '6. roč.',
+  '7': '7. roč.',
+  '8': '8. roč.',
+  '9': '9. roč.',
+  ostatni: 'Ostatní',
+};
+
+export const ACTIVE_GRADE_GROUPS = GRADE_GROUPS.filter((g) =>
+  APPS.some((a) => a.grade === g.key)
+);
+
+export const splitAppTitle = (title: string): { icon: string; name: string } => {
+  const spaceIdx = title.indexOf(' ');
+  if (spaceIdx > 0 && spaceIdx <= 6) {
+    return {
+      icon: title.slice(0, spaceIdx),
+      name: title.slice(spaceIdx + 1).trim(),
+    };
+  }
+  return { icon: '📘', name: title };
+};
+
+const formatDateKey = (d: Date) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
+export const getTodayKey = () => formatDateKey(new Date());
+
+const shiftDateKey = (key: string, deltaDays: number) => {
+  const [y, m, d] = key.split('-').map(Number);
+  const dt = new Date(y, (m || 1) - 1, (d || 1) + deltaDays);
+  return formatDateKey(dt);
+};
+
+const hashString = (str: string): number => {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+};
+
+export const getDailyTasksForDate = (dateKey: string = getTodayKey()): PortalAppItem[] => {
+  const ready = APPS.filter((a) => a.ready);
+  const mathPool = ready.filter((a) => a.subject === 'matematika');
+  const czPool = ready.filter((a) => a.subject === 'cestina');
+  const prvPool = ready.filter((a) => a.subject === 'prvouka');
+
+  const seed = hashString(`skolni-portal-daily:${dateKey}`);
+  const picked: PortalAppItem[] = [];
+  const usedIds = new Set<string>();
+
+  if (mathPool.length > 0) {
+    const first = mathPool[seed % mathPool.length];
+    picked.push(first);
+    usedIds.add(first.id);
+  }
+
+  if (czPool.length > 0) {
+    const second = czPool[(seed >>> 4) % czPool.length];
+    if (!usedIds.has(second.id)) {
+      picked.push(second);
+      usedIds.add(second.id);
+    }
+  }
+
+  const extraPool = [...prvPool, ...mathPool.filter((a) => !usedIds.has(a.id))];
+  const fallbackPool = extraPool.length > 0 ? extraPool : ready.filter((a) => !usedIds.has(a.id));
+  if (fallbackPool.length > 0) {
+    const third = fallbackPool[(seed >>> 8) % fallbackPool.length];
+    if (!usedIds.has(third.id)) {
+      picked.push(third);
+      usedIds.add(third.id);
+    }
+  }
+
+  for (const app of ready) {
+    if (picked.length >= 3) break;
+    if (!usedIds.has(app.id)) {
+      picked.push(app);
+      usedIds.add(app.id);
+    }
+  }
+
+  return picked;
+};
+
+const computeLongestStreak = (days: string[]): number => {
+  if (days.length === 0) return 0;
+  const sorted = Array.from(new Set(days)).sort();
+  let best = 1;
+  let run = 1;
+  for (let i = 1; i < sorted.length; i += 1) {
+    if (shiftDateKey(sorted[i - 1], 1) === sorted[i]) {
+      run += 1;
+      if (run > best) best = run;
+    } else {
+      run = 1;
+    }
+  }
+  return best;
+};
+
+const computeCurrentStreak = (completedSet: Set<string>, todayKey: string): number => {
+  let cursor = completedSet.has(todayKey) ? todayKey : shiftDateKey(todayKey, -1);
+  if (!completedSet.has(cursor)) return 0;
+  let streak = 0;
+  while (completedSet.has(cursor)) {
+    streak += 1;
+    cursor = shiftDateKey(cursor, -1);
+  }
+  return streak;
+};
+
+const emptyDailyRecord = (): DailyChallengeRecord => ({
+  completedDays: [],
+  bestStreak: 0,
+});
+
+export const getDailyChallengeSummary = (
+  state: PortalStorageState,
+  dateKey: string = getTodayKey()
+): DailyChallengeSummary => {
+  const userStats = state.stats[state.profile || 'Žák'] || {};
+  const record = state.dailyChallenge || emptyDailyRecord();
+  const dailyApps = getDailyTasksForDate(dateKey);
+
+  const tasks: DailyTaskStatus[] = dailyApps.map((app) => {
+    const bucket = userStats[app.id]?.daily?.[dateKey];
+    const totalAnswered = bucket ? bucket.ok + bucket.err : 0;
+    const answered = Math.min(DAILY_TASK_GOAL, totalAnswered);
+    return {
+      app,
+      answered,
+      goal: DAILY_TASK_GOAL,
+      done: totalAnswered >= DAILY_TASK_GOAL,
+    };
+  });
+
+  const doneCount = tasks.filter((t) => t.done).length;
+  const allDoneToday = tasks.length > 0 && doneCount === tasks.length;
+  const completedSet = new Set(record.completedDays || []);
+  if (allDoneToday && dateKey === getTodayKey()) {
+    completedSet.add(dateKey);
+  }
+  const completedArr = Array.from(completedSet);
+  const currentStreak = computeCurrentStreak(completedSet, dateKey);
+  const bestStreak = Math.max(
+    record.bestStreak || 0,
+    computeLongestStreak(completedArr),
+    currentStreak
+  );
+
+  return {
+    dateKey,
+    tasks,
+    doneCount,
+    totalCount: tasks.length,
+    allDoneToday,
+    currentStreak,
+    bestStreak,
+    totalCompletedDays: completedArr.length,
+  };
+};
+
+export const markDailyCelebrated = (dateKey: string = getTodayKey()): PortalStorageState => {
+  const state = loadPortalState();
+  state.dailyChallenge = {
+    ...(state.dailyChallenge || emptyDailyRecord()),
+    lastCelebratedDay: dateKey,
+  };
+  savePortalState(state);
+  return state;
+};
+
+export const formatDaysCs = (n: number): string => {
+  if (n === 1) return 'den';
+  if (n >= 2 && n <= 4) return 'dny';
+  return 'dní';
 };
 
 export const loadPortalState = (): PortalStorageState => {
@@ -322,17 +549,31 @@ export const loadPortalState = (): PortalStorageState => {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<PortalStorageState>;
+      const dc = parsed.dailyChallenge;
+      const dailyChallenge: DailyChallengeRecord =
+        dc && typeof dc === 'object'
+          ? {
+              completedDays: Array.isArray(dc.completedDays)
+                ? dc.completedDays.filter((x): x is string => typeof x === 'string')
+                : [],
+              bestStreak: typeof dc.bestStreak === 'number' ? dc.bestStreak : 0,
+              lastCelebratedDay:
+                typeof dc.lastCelebratedDay === 'string' ? dc.lastCelebratedDay : undefined,
+            }
+          : emptyDailyRecord();
+
       return {
         scale: typeof parsed.scale === 'number' ? parsed.scale : 100,
         profile: typeof parsed.profile === 'string' ? parsed.profile : 'Žák',
         stats: parsed.stats && typeof parsed.stats === 'object' ? parsed.stats : {},
         mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : [],
+        dailyChallenge,
       };
     }
   } catch {
     // ignore storage errors
   }
-  return { scale: 100, profile: 'Žák', stats: {}, mistakes: [] };
+  return { scale: 100, profile: 'Žák', stats: {}, mistakes: [], dailyChallenge: emptyDailyRecord() };
 };
 
 export const savePortalState = (state: PortalStorageState) => {
@@ -367,6 +608,22 @@ export const recordPortalResult = (appId: string, isCorrect: boolean) => {
   const field = isCorrect ? 'ok' : 'err';
   state.stats[user][appId].total[field] += 1;
   state.stats[user][appId].daily[today][field] += 1;
+
+  // Automatically award daily challenge point once all 3 daily tasks reach 5 answers today
+  const summary = getDailyChallengeSummary(state, today);
+  if (summary.allDoneToday) {
+    const dc = state.dailyChallenge || emptyDailyRecord();
+    const days = new Set(dc.completedDays || []);
+    days.add(today);
+    const updatedDays = Array.from(days).sort();
+    const best = Math.max(dc.bestStreak || 0, computeLongestStreak(updatedDays));
+    state.dailyChallenge = {
+      ...dc,
+      completedDays: updatedDays,
+      bestStreak: best,
+    };
+  }
+
   savePortalState(state);
   return state;
 };
@@ -416,7 +673,13 @@ export const resetAllPortalData = (): PortalStorageState => {
   } catch {
     // ignore storage errors
   }
-  return { scale: 100, profile: 'Žák', stats: {}, mistakes: [] };
+  return {
+    scale: 100,
+    profile: 'Žák',
+    stats: {},
+    mistakes: [],
+    dailyChallenge: emptyDailyRecord(),
+  };
 };
 
 export const getSummaryStats = (

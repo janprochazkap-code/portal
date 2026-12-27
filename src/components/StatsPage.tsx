@@ -1,18 +1,22 @@
 import { useMemo, useState } from 'react';
 import {
+  ACTIVE_GRADE_GROUPS,
   APPS,
   CHANGELOG,
   ChangelogEntry,
-  GRADE_GROUPS,
   GRADE_LABELS,
   GradeKey,
   PortalStorageState,
   SubjectKey,
   TITLES,
+  formatDaysCs,
+  getDailyChallengeSummary,
 } from '../utils/portalCore';
 
 interface StatsPageProps {
   portalState: PortalStorageState;
+  gradeFilter?: 'all' | GradeKey;
+  onGradeFilterChange?: (grade: 'all' | GradeKey) => void;
   onBack: () => void;
   onResetStats: () => void;
   onOpenChangelog: (entries: ChangelogEntry[]) => void;
@@ -90,10 +94,10 @@ const SUBJECT_FILTER_TABS: { key: SubjectKey; label: string }[] = [
   { key: 'prvouka', label: 'Prvouka' },
 ];
 
-const ACTIVE_GRADE_TABS = GRADE_GROUPS.filter((g) => APPS.some((a) => a.grade === g.key));
-
 export function StatsPage({
   portalState,
+  gradeFilter: controlledGradeFilter,
+  onGradeFilterChange,
   onBack,
   onResetStats,
   onOpenChangelog,
@@ -102,9 +106,18 @@ export function StatsPage({
   const [groupMode, setGroupMode] = useState<GroupMode>('day');
   const [selectedPeriodKey, setSelectedPeriodKey] = useState<string | null>(null);
   const [subjectFilter, setSubjectFilter] = useState<SubjectKey>('all');
-  const [gradeFilter, setGradeFilter] = useState<'all' | GradeKey>('all');
+  const [localGradeFilter, setLocalGradeFilter] = useState<'all' | GradeKey>('all');
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetDone, setResetDone] = useState(false);
+
+  const gradeFilter = controlledGradeFilter ?? localGradeFilter;
+  const setGradeFilter = (next: 'all' | GradeKey) => {
+    if (onGradeFilterChange) {
+      onGradeFilterChange(next);
+    } else {
+      setLocalGradeFilter(next);
+    }
+  };
 
   const today = useMemo(() => {
     const now = new Date();
@@ -126,6 +139,11 @@ export function StatsPage({
   }, [currentWeekKey]);
 
   const userStats = portalState.stats[portalState.profile || 'Žák'] || {};
+
+  const dailySummary = useMemo(
+    () => getDailyChallengeSummary(portalState, todayKey),
+    [portalState, todayKey]
+  );
 
   const hasAnyStatsOverall = useMemo(() => {
     return Object.values(userStats).some(
@@ -277,7 +295,7 @@ export function StatsPage({
   }, [subjectFilter, gradeFilter, userStats, selectedPeriodKey, groupMode]);
 
   const groupedAppRows = useMemo(() => {
-    return ACTIVE_GRADE_TABS.map((grade) => {
+    return ACTIVE_GRADE_GROUPS.map((grade) => {
       const items = perAppRows.filter((row) => row.app.grade === grade.key);
       const ok = items.reduce((sum, r) => sum + r.ok, 0);
       const err = items.reduce((sum, r) => sum + r.err, 0);
@@ -389,7 +407,7 @@ export function StatsPage({
               >
                 Vše
               </button>
-              {ACTIVE_GRADE_TABS.map((g) => (
+              {ACTIVE_GRADE_GROUPS.map((g) => (
                 <button
                   key={g.key}
                   type="button"
@@ -422,6 +440,42 @@ export function StatsPage({
               <div className="kpi-sub">
                 Úlohy: {totalSum.ok + totalSum.err} • Chyby: {totalSum.err}
               </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="stats-daily-section" aria-label="Denní úkoly a rekord">
+          <div className="stats-section-header" style={{ marginTop: '1.25rem', marginBottom: '0.65rem' }}>
+            <h2 className="section-title" style={{ marginBottom: 0 }}>
+              Denní úkoly a rekord
+            </h2>
+            <span className="portal-count-text">
+              Dnes splněno: {dailySummary.doneCount} / {dailySummary.totalCount}
+            </span>
+          </div>
+          <div className="stats-kpi-grid">
+            <div className="kpi-card">
+              <div className="kpi-label">Aktuální série</div>
+              <div className={`kpi-value${dailySummary.currentStreak > 0 ? ' success' : ' muted'}`}>
+                {dailySummary.currentStreak} {formatDaysCs(dailySummary.currentStreak)}
+              </div>
+              <div className="kpi-sub">
+                {dailySummary.allDoneToday ? 'Dnes splněno vše' : 'Po sobě jdoucí dny'}
+              </div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-label">Nejlepší rekord</div>
+              <div className={`kpi-value${dailySummary.bestStreak > 0 ? '' : ' muted'}`}>
+                {dailySummary.bestStreak} {formatDaysCs(dailySummary.bestStreak)}
+              </div>
+              <div className="kpi-sub">Nejdelší dosažená série</div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-label">Splněné dny</div>
+              <div className={`kpi-value${dailySummary.totalCompletedDays > 0 ? '' : ' muted'}`}>
+                {dailySummary.totalCompletedDays}
+              </div>
+              <div className="kpi-sub">Celkem získaných bodů</div>
             </div>
           </div>
         </section>
