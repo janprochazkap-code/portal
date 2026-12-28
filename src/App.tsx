@@ -37,7 +37,7 @@ import {
   getDailyChallengeSummary,
   loadPortalState,
   markDailyCelebrated,
-  playFanfare,
+  playDailyFanfare,
   recordPortalMistake,
   recordPortalResult,
   resetAllPortalData,
@@ -350,7 +350,7 @@ export default function App() {
     const celebratedDay = portalState.dailyChallenge?.lastCelebratedDay;
     const isPortalOverview = !activeAppId || activeAppId === 'portal_daily';
     if (isPortalOverview && dailySummary.allDoneToday && celebratedDay !== dailySummary.dateKey) {
-      playFanfare();
+      playDailyFanfare();
       showConfettiLayer();
       const updated = markDailyCelebrated(dailySummary.dateKey);
       setPortalState({ ...updated });
@@ -647,10 +647,10 @@ export default function App() {
               type="button"
               className="mobile-filter-trigger"
               onClick={() => setMobileSheetOpen(true)}
-              aria-label="Nastavení písma a filtrů"
+              aria-label="Filtry a zobrazení"
             >
+              <span>Filtr</span>
               <IconSliders />
-              <span>{gradeFilter === 'all' ? `${portalState.scale} %` : GRADE_SHORT_LABELS[gradeFilter]}</span>
             </button>
           </header>
 
@@ -928,7 +928,7 @@ export default function App() {
                   className={`mobile-grade-btn${gradeFilter === 'all' ? ' active' : ''}`}
                   onClick={() => setGradeFilter('all')}
                 >
-                  Vše ({subjectFilteredApps.length})
+                  Vše
                 </button>
                 {ACTIVE_GRADE_GROUPS.map((g) => {
                   const count = gradeCounts.get(g.key) || 0;
@@ -939,7 +939,7 @@ export default function App() {
                       className={`mobile-grade-btn${gradeFilter === g.key ? ' active' : ''}${count === 0 ? ' muted' : ''}`}
                       onClick={() => setGradeFilter(g.key)}
                     >
-                      {GRADE_SHORT_LABELS[g.key]} ({count})
+                      {GRADE_SHORT_LABELS[g.key]}
                     </button>
                   );
                 })}
@@ -1043,7 +1043,6 @@ export default function App() {
                         }
                       >
                         <span>{group.label}</span>
-                        <span className="grade-group-count">({group.items.length})</span>
                       </button>
                       {gradeFilter === group.key && (
                         <button

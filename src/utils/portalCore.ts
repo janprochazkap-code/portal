@@ -84,6 +84,29 @@ export const DAILY_TASK_GOAL = 5;
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v1.6.5',
+    date: '2026-12-28',
+    changes: [
+      'Mobilní verze: v tlačítku filtru vpravo nahoře je text „Filtr“ umístěn vlevo od ikonky.',
+    ],
+  },
+  {
+    version: 'v1.6.4',
+    date: '2026-12-28',
+    changes: [
+      'Mobilní verze: odstraněn počet her u ročníků (v pásu filtrů i v nadpisech sekcí).',
+      'Mobilní verze: tlačítko vpravo nahoře nyní zobrazuje text „Filtr“ místo velikosti písma.',
+    ],
+  },
+  {
+    version: 'v1.6.3',
+    date: '2026-12-28',
+    changes: [
+      'Přidána pojistka proti překrytí dvou fanfár: pokud ještě dohrává fanfára ze cvičení, fanfára za splněnou Denní Hru počká na její doznění.',
+      'Denní Hra má novou, delší a slavnostnější fanfáru (bohatší melodie s basem a závěrečným akordem).',
+    ],
+  },
+  {
     version: 'v1.6.2',
     date: '2026-12-28',
     changes: [
@@ -771,8 +794,26 @@ export const getSummaryStats = (
 };
 
 let sharedAudioCtx: AudioContext | null = null;
+let fanfareBusyUntil = 0;
+let pendingDailyTimer: number | null = null;
 
-export const playFanfare = () => {
+interface FanfareNote {
+  freq: number;
+  start: number;
+  dur: number;
+  gain: number;
+  type: OscillatorType;
+}
+
+const playFanfareSequence = (
+  notes: FanfareNote[],
+  totalDur: number,
+  filterStart: number,
+  filterPeak: number,
+  peakAt: number,
+  filterEnd: number,
+  masterGain = 0.85
+) => {
   const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AudioCtx) return;
   try {
@@ -786,33 +827,15 @@ export const playFanfare = () => {
     const now = ctx.currentTime;
 
     const master = ctx.createGain();
-    master.gain.setValueAtTime(0.85, now);
+    master.gain.setValueAtTime(masterGain, now);
     master.connect(ctx.destination);
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1400, now);
-    filter.frequency.exponentialRampToValueAtTime(4800, now + 0.75);
-    filter.frequency.exponentialRampToValueAtTime(2200, now + 2.3);
+    filter.frequency.setValueAtTime(filterStart, now);
+    filter.frequency.exponentialRampToValueAtTime(filterPeak, now + peakAt);
+    filter.frequency.exponentialRampToValueAtTime(filterEnd, now + totalDur);
     filter.connect(master);
-
-    const notes: { freq: number; start: number; dur: number; gain: number; type: OscillatorType }[] = [
-      { freq: 523.25, start: 0.0, dur: 0.2, gain: 0.16, type: 'sawtooth' },
-      { freq: 261.63, start: 0.0, dur: 0.22, gain: 0.14, type: 'triangle' },
-      { freq: 659.25, start: 0.16, dur: 0.2, gain: 0.16, type: 'sawtooth' },
-      { freq: 783.99, start: 0.32, dur: 0.24, gain: 0.18, type: 'sawtooth' },
-      { freq: 523.25, start: 0.52, dur: 0.46, gain: 0.15, type: 'triangle' },
-      { freq: 783.99, start: 0.52, dur: 0.46, gain: 0.12, type: 'sawtooth' },
-      { freq: 1046.5, start: 0.52, dur: 0.48, gain: 0.18, type: 'sawtooth' },
-      { freq: 783.99, start: 0.96, dur: 0.14, gain: 0.14, type: 'triangle' },
-      { freq: 880.0, start: 1.09, dur: 0.14, gain: 0.15, type: 'triangle' },
-      { freq: 987.77, start: 1.22, dur: 0.16, gain: 0.16, type: 'sawtooth' },
-      { freq: 130.81, start: 1.38, dur: 0.95, gain: 0.22, type: 'triangle' },
-      { freq: 523.25, start: 1.38, dur: 0.95, gain: 0.16, type: 'triangle' },
-      { freq: 1046.5, start: 1.38, dur: 0.98, gain: 0.2, type: 'sawtooth' },
-      { freq: 1318.51, start: 1.44, dur: 0.92, gain: 0.14, type: 'sawtooth' },
-      { freq: 1567.98, start: 1.5, dur: 0.88, gain: 0.13, type: 'triangle' },
-    ];
 
     notes.forEach((n) => {
       const osc = ctx.createOscillator();
@@ -828,8 +851,88 @@ export const playFanfare = () => {
       osc.start(now + n.start);
       osc.stop(now + n.start + n.dur + 0.05);
     });
+
+    fanfareBusyUntil = Date.now() + Math.ceil(totalDur * 1000) + 100;
   } catch {
     // ignore audio errors
+  }
+};
+
+export const playFanfare = () => {
+  if (Date.now() < fanfareBusyUntil) return;
+  const notes: FanfareNote[] = [
+    { freq: 523.25, start: 0.0, dur: 0.2, gain: 0.16, type: 'sawtooth' },
+    { freq: 261.63, start: 0.0, dur: 0.22, gain: 0.14, type: 'triangle' },
+    { freq: 659.25, start: 0.16, dur: 0.2, gain: 0.16, type: 'sawtooth' },
+    { freq: 783.99, start: 0.32, dur: 0.24, gain: 0.18, type: 'sawtooth' },
+    { freq: 523.25, start: 0.52, dur: 0.46, gain: 0.15, type: 'triangle' },
+    { freq: 783.99, start: 0.52, dur: 0.46, gain: 0.12, type: 'sawtooth' },
+    { freq: 1046.5, start: 0.52, dur: 0.48, gain: 0.18, type: 'sawtooth' },
+    { freq: 783.99, start: 0.96, dur: 0.14, gain: 0.14, type: 'triangle' },
+    { freq: 880.0, start: 1.09, dur: 0.14, gain: 0.15, type: 'triangle' },
+    { freq: 987.77, start: 1.22, dur: 0.16, gain: 0.16, type: 'sawtooth' },
+    { freq: 130.81, start: 1.38, dur: 0.95, gain: 0.22, type: 'triangle' },
+    { freq: 523.25, start: 1.38, dur: 0.95, gain: 0.16, type: 'triangle' },
+    { freq: 1046.5, start: 1.38, dur: 0.98, gain: 0.2, type: 'sawtooth' },
+    { freq: 1318.51, start: 1.44, dur: 0.92, gain: 0.14, type: 'sawtooth' },
+    { freq: 1567.98, start: 1.5, dur: 0.88, gain: 0.13, type: 'triangle' },
+  ];
+  playFanfareSequence(notes, 2.35, 1400, 4800, 0.75, 2200, 0.85);
+};
+
+export const playDailyFanfare = () => {
+  const trigger = () => {
+    pendingDailyTimer = null;
+    // Slavnostnější fanfára v D dur s basovým základem, triolovým náběhem a jiskřivým finále
+    const notes: FanfareNote[] = [
+      // Úvodní slavnostní rozklad D dur
+      { freq: 146.83, start: 0.0, dur: 0.42, gain: 0.2, type: 'triangle' },
+      { freq: 293.66, start: 0.0, dur: 0.28, gain: 0.15, type: 'triangle' },
+      { freq: 587.33, start: 0.0, dur: 0.22, gain: 0.16, type: 'sawtooth' },
+      { freq: 739.99, start: 0.18, dur: 0.22, gain: 0.16, type: 'sawtooth' },
+      { freq: 880.0, start: 0.36, dur: 0.3, gain: 0.19, type: 'sawtooth' },
+      // Mezikrok — slavnostní akord A dur
+      { freq: 110.0, start: 0.62, dur: 0.38, gain: 0.19, type: 'triangle' },
+      { freq: 440.0, start: 0.62, dur: 0.36, gain: 0.14, type: 'triangle' },
+      { freq: 659.25, start: 0.62, dur: 0.36, gain: 0.13, type: 'sawtooth' },
+      { freq: 880.0, start: 0.62, dur: 0.38, gain: 0.17, type: 'sawtooth' },
+      // Rychlý vzestupný triolový náběh
+      { freq: 880.0, start: 1.0, dur: 0.14, gain: 0.14, type: 'triangle' },
+      { freq: 987.77, start: 1.12, dur: 0.14, gain: 0.15, type: 'sawtooth' },
+      { freq: 1108.73, start: 1.24, dur: 0.16, gain: 0.17, type: 'sawtooth' },
+      // Vítězný návrat na vysoké D dur
+      { freq: 146.83, start: 1.4, dur: 0.52, gain: 0.22, type: 'triangle' },
+      { freq: 587.33, start: 1.4, dur: 0.5, gain: 0.16, type: 'triangle' },
+      { freq: 880.0, start: 1.4, dur: 0.5, gain: 0.13, type: 'sawtooth' },
+      { freq: 1174.66, start: 1.4, dur: 0.54, gain: 0.2, type: 'sawtooth' },
+      // Krátká koruna / příprava finále
+      { freq: 1108.73, start: 1.92, dur: 0.14, gain: 0.14, type: 'triangle' },
+      { freq: 1174.66, start: 2.04, dur: 0.16, gain: 0.16, type: 'sawtooth' },
+      // Velké závěrečné finále D dur + třpytivý rozklad nahoře
+      { freq: 73.42, start: 2.2, dur: 1.15, gain: 0.22, type: 'triangle' },
+      { freq: 146.83, start: 2.2, dur: 1.15, gain: 0.2, type: 'triangle' },
+      { freq: 440.0, start: 2.2, dur: 1.1, gain: 0.14, type: 'triangle' },
+      { freq: 587.33, start: 2.2, dur: 1.12, gain: 0.16, type: 'sawtooth' },
+      { freq: 739.99, start: 2.24, dur: 1.08, gain: 0.13, type: 'sawtooth' },
+      { freq: 880.0, start: 2.28, dur: 1.04, gain: 0.13, type: 'triangle' },
+      { freq: 1174.66, start: 2.2, dur: 1.15, gain: 0.2, type: 'sawtooth' },
+      { freq: 1479.98, start: 2.32, dur: 1.02, gain: 0.13, type: 'triangle' },
+      { freq: 1760.0, start: 2.4, dur: 0.94, gain: 0.12, type: 'triangle' },
+      { freq: 2349.32, start: 2.48, dur: 0.86, gain: 0.08, type: 'sine' },
+    ];
+    playFanfareSequence(notes, 3.35, 1600, 5600, 1.35, 2400, 0.9);
+  };
+
+  if (pendingDailyTimer !== null) {
+    window.clearTimeout(pendingDailyTimer);
+    pendingDailyTimer = null;
+  }
+
+  const remainingMs = fanfareBusyUntil - Date.now();
+  if (remainingMs > 0) {
+    pendingDailyTimer = window.setTimeout(trigger, remainingMs + 350);
+  } else {
+    trigger();
   }
 };
 
