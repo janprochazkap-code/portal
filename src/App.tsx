@@ -41,8 +41,10 @@ import {
   recordPortalMistake,
   recordPortalResult,
   resetAllPortalData,
+  resetPortalSettings,
   resetPortalStats,
   resolvePortalMistake,
+  savePortalPrefs,
   savePortalState,
   showConfettiLayer,
   splitAppTitle,
@@ -193,14 +195,19 @@ function IconChevronRight() {
 
 export default function App() {
   const [portalState, setPortalState] = useState<PortalStorageState>(() => loadPortalState());
-  const [activeSubject, setActiveSubject] = useState<SubjectKey>('all');
-  const [gradeFilter, setGradeFilter] = useState<'all' | GradeKey>('all');
+  const [activeSubject, setActiveSubjectState] = useState<SubjectKey>(
+    () => loadPortalState().activeSubject || 'all'
+  );
+  const [gradeFilter, setGradeFilterState] = useState<'all' | GradeKey>(
+    () => loadPortalState().gradeFilter || 'all'
+  );
   const [activeAppId, setActiveAppId] = useState<string | null>(null);
   const [returnToDaily, setReturnToDaily] = useState(false);
   const [changelogEntries, setChangelogEntries] = useState<ChangelogEntry[] | null>(null);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetDone, setResetDone] = useState(false);
+  const [settingsResetDone, setSettingsResetDone] = useState(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const gridContainerRef = useRef<HTMLDivElement | null>(null);
   const [gridCols, setGridCols] = useState<number>(() =>
@@ -210,6 +217,43 @@ export default function App() {
   useEffect(() => {
     applyDocumentScale(portalState.scale || 100);
   }, [portalState.scale]);
+
+  useEffect(() => {
+    if (!mobileSheetOpen) {
+      setSettingsResetDone(false);
+    }
+  }, [mobileSheetOpen]);
+
+  useEffect(() => {
+    if (!mobileSheetOpen && !changelogEntries && !privacyOpen) return;
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyOverscroll = body.style.overscrollBehavior;
+    html.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+    body.style.overscrollBehavior = 'none';
+    return () => {
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
+      body.style.overscrollBehavior = prevBodyOverscroll;
+    };
+  }, [mobileSheetOpen, changelogEntries, privacyOpen]);
+
+  const setActiveSubject = useCallback((subject: SubjectKey) => {
+    setActiveSubjectState(subject);
+    setSettingsResetDone(false);
+    const next = savePortalPrefs({ activeSubject: subject });
+    setPortalState({ ...next });
+  }, []);
+
+  const setGradeFilter = useCallback((grade: 'all' | GradeKey) => {
+    setGradeFilterState(grade);
+    setSettingsResetDone(false);
+    const next = savePortalPrefs({ gradeFilter: grade });
+    setPortalState({ ...next });
+  }, []);
 
   useEffect(() => {
     const el = gridContainerRef.current;
@@ -243,6 +287,7 @@ export default function App() {
   }, []);
 
   const changeScale = (delta: number) => {
+    setSettingsResetDone(false);
     setPortalState((prev) => {
       const next = { ...prev, scale: clampScale((prev.scale || 100) + delta) };
       savePortalState(next);
@@ -296,8 +341,18 @@ export default function App() {
   const handleResetAllData = useCallback(() => {
     const fresh = resetAllPortalData();
     setPortalState(fresh);
+    setActiveSubjectState('all');
+    setGradeFilterState('all');
     setConfirmReset(false);
     setResetDone(true);
+  }, []);
+
+  const handleResetSettings = useCallback(() => {
+    const next = resetPortalSettings();
+    setPortalState({ ...next });
+    setActiveSubjectState('all');
+    setGradeFilterState('all');
+    setSettingsResetDone(true);
   }, []);
 
   const handleLaunchApp = (app: PortalAppItem) => {
@@ -308,8 +363,11 @@ export default function App() {
   };
 
   const handleResetFilters = () => {
-    setActiveSubject('all');
-    setGradeFilter('all');
+    setActiveSubjectState('all');
+    setGradeFilterState('all');
+    setSettingsResetDone(false);
+    const next = savePortalPrefs({ activeSubject: 'all', gradeFilter: 'all' });
+    setPortalState({ ...next });
   };
 
   const subjectFilteredApps = useMemo(
@@ -1189,70 +1247,93 @@ export default function App() {
               aria-modal="true"
               aria-labelledby="mobileSheetTitle"
             >
-              <div className="mobile-sheet-handle" aria-hidden="true" />
-              <div className="mobile-sheet-header">
-                <h2 id="mobileSheetTitle">Filtry a zobrazení</h2>
-                <button
-                  type="button"
-                  className="modal-close"
-                  onClick={() => setMobileSheetOpen(false)}
-                  aria-label="Zavřít"
-                >
-                  &times;
-                </button>
-              </div>
-
-              <div className="mobile-sheet-section">
-                <div className="mobile-sheet-label">Předmět</div>
-                <div className="mobile-sheet-grid">
-                  {SUBJECT_TABS.map((tab) => (
-                    <button
-                      key={tab.key}
-                      type="button"
-                      className={`mobile-sheet-option${activeSubject === tab.key ? ' active' : ''}`}
-                      onClick={() => setActiveSubject(tab.key)}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mobile-sheet-section">
-                <div className="mobile-sheet-label">Ročník</div>
-                <div className="mobile-sheet-grid">
+              <div className="mobile-sheet-top">
+                <div className="mobile-sheet-handle" aria-hidden="true" />
+                <div className="mobile-sheet-header">
+                  <h2 id="mobileSheetTitle">Filtry a zobrazení</h2>
                   <button
                     type="button"
-                    className={`mobile-sheet-option${gradeFilter === 'all' ? ' active' : ''}`}
-                    onClick={() => setGradeFilter('all')}
+                    className="modal-close"
+                    onClick={() => setMobileSheetOpen(false)}
+                    aria-label="Zavřít"
                   >
-                    Vše ({subjectFilteredApps.length})
+                    &times;
                   </button>
-                  {ACTIVE_GRADE_GROUPS.map((g) => {
-                    const count = gradeCounts.get(g.key) || 0;
-                    return (
-                      <button
-                        key={g.key}
-                        type="button"
-                        className={`mobile-sheet-option${gradeFilter === g.key ? ' active' : ''}${count === 0 ? ' muted' : ''}`}
-                        onClick={() => setGradeFilter(g.key)}
-                      >
-                        {g.label} ({count})
-                      </button>
-                    );
-                  })}
                 </div>
               </div>
 
-              <div className="mobile-sheet-section">
-                <div className="mobile-sheet-label">Velikost písma</div>
-                <div className="scale-control mobile-sheet-scale" aria-label="Velikost písma">
-                  <button type="button" onClick={() => changeScale(-5)}>
-                    A- Menší
-                  </button>
-                  <span>{portalState.scale} %</span>
-                  <button type="button" onClick={() => changeScale(5)}>
-                    A+ Větší
+              <div className="mobile-sheet-body">
+                <div className="mobile-sheet-section">
+                  <div className="mobile-sheet-label">Předmět</div>
+                  <div className="mobile-sheet-grid">
+                    {SUBJECT_TABS.map((tab) => (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        className={`mobile-sheet-option${activeSubject === tab.key ? ' active' : ''}`}
+                        onClick={() => setActiveSubject(tab.key)}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mobile-sheet-section">
+                  <div className="mobile-sheet-label">Ročník</div>
+                  <div className="mobile-sheet-grid">
+                    <button
+                      type="button"
+                      className={`mobile-sheet-option${gradeFilter === 'all' ? ' active' : ''}`}
+                      onClick={() => setGradeFilter('all')}
+                    >
+                      Vše ({subjectFilteredApps.length})
+                    </button>
+                    {ACTIVE_GRADE_GROUPS.map((g) => {
+                      const count = gradeCounts.get(g.key) || 0;
+                      return (
+                        <button
+                          key={g.key}
+                          type="button"
+                          className={`mobile-sheet-option${gradeFilter === g.key ? ' active' : ''}${count === 0 ? ' muted' : ''}`}
+                          onClick={() => setGradeFilter(g.key)}
+                        >
+                          {g.label} ({count})
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mobile-sheet-section">
+                  <div className="mobile-sheet-label">Velikost písma</div>
+                  <div className="scale-control mobile-sheet-scale" aria-label="Velikost písma">
+                    <button type="button" onClick={() => changeScale(-5)}>
+                      A- Menší
+                    </button>
+                    <span>{portalState.scale} %</span>
+                    <button type="button" onClick={() => changeScale(5)}>
+                      A+ Větší
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mobile-sheet-section">
+                  <p className="mobile-sheet-reset-note">
+                    Obnoví písmo, zvolené filtry i uložené volby ve cvičeních. Statistiky, Reparát a
+                    Denní Hra zůstanou zachovány.
+                  </p>
+                  {settingsResetDone && (
+                    <div className="privacy-done" role="status" aria-live="polite">
+                      Nastavení bylo obnoveno na výchozí hodnoty.
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-secondary mobile-sheet-reset-btn"
+                    onClick={handleResetSettings}
+                  >
+                    Obnovit výchozí nastavení
                   </button>
                 </div>
               </div>
@@ -1272,7 +1353,9 @@ export default function App() {
                   className="btn btn-primary mobile-sheet-cta"
                   onClick={() => setMobileSheetOpen(false)}
                 >
-                  Zobrazit ({filteredApps.length})
+                  {hasActiveFilter
+                    ? `Potvrdit (${filteredApps.length})`
+                    : `Potvrdit a zavřít (${filteredApps.length})`}
                 </button>
               </div>
             </div>
@@ -1355,6 +1438,7 @@ export default function App() {
             </p>
             <ul>
               <li>zvolenou velikost písma (A-/A+),</li>
+              <li>vybraný předmět, ročník a nastavení jednotlivých cvičení,</li>
               <li>statistiky procvičování (Dnes / Celkové),</li>
               <li>seznam chybných odpovědí pro režim Reparát,</li>
               <li>splněnou Denní Hru, sérii a nejlepší rekord.</li>
@@ -1375,7 +1459,8 @@ export default function App() {
               <div className="privacy-confirm" role="alert">
                 <p>
                   Opravdu chceš smazat všechny statistiky, sérii, rekord a splněné dny Denní Hry,
-                  uložené chyby v Reparátu i nastavení písma? Tuto akci nelze vrátit.
+                  uložené chyby v Reparátu i veškeré nastavení (písmo, filtry a volby cvičení)?
+                  Tuto akci nelze vrátit.
                 </p>
                 <div className="privacy-actions">
                   <button

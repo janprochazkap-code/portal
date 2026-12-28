@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChangelogEntry, playFanfare, showConfettiLayer } from '../../utils/portalCore';
+import {
+  ChangelogEntry,
+  getAppPref,
+  playFanfare,
+  saveAppPref,
+  showConfettiLayer,
+} from '../../utils/portalCore';
 import { randInt } from './mathConfigs';
 
 interface ClockTimeAppProps {
@@ -20,6 +26,8 @@ interface ClockTimeAppProps {
 }
 
 type ClockMode = 'all' | 'read' | 'interval';
+const VALID_MODES: ClockMode[] = ['all', 'read', 'interval'];
+const LENGTHS = [5, 10, 15];
 
 interface ClockTask {
   kind: 'read' | 'interval';
@@ -199,10 +207,19 @@ export function ClockTimeApp({
   onOpenChangelog,
   onOpenPrivacy,
 }: ClockTimeAppProps) {
-  const [mode, setMode] = useState<ClockMode>('all');
-  const [sessionLength, setSessionLength] = useState(5);
+  const [initialPrefs] = useState(() => {
+    const pref = getAppPref('math_hodiny');
+    const savedMode =
+      pref.mode && VALID_MODES.includes(pref.mode as ClockMode)
+        ? (pref.mode as ClockMode)
+        : 'all';
+    const savedLen = pref.length && LENGTHS.includes(pref.length) ? pref.length : 5;
+    return { mode: savedMode, length: savedLen };
+  });
+  const [mode, setMode] = useState<ClockMode>(initialPrefs.mode);
+  const [sessionLength, setSessionLength] = useState(initialPrefs.length);
   const [items, setItems] = useState<ClockTask[]>(() =>
-    Array.from({ length: 5 }, () => generateTask('all'))
+    Array.from({ length: initialPrefs.length }, () => generateTask(initialPrefs.mode))
   );
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<ClockResult[]>([]);
@@ -219,9 +236,12 @@ export function ClockTimeApp({
   const current = items[index];
 
   const startSession = useCallback(
-    (nextMode: ClockMode = mode, nextLen: number = sessionLength) => {
+    (nextMode: ClockMode = mode, nextLen: number = sessionLength, persist = true) => {
       setMode(nextMode);
       setSessionLength(nextLen);
+      if (persist) {
+        saveAppPref('math_hodiny', { mode: nextMode, length: nextLen });
+      }
       setItems(Array.from({ length: nextLen }, () => generateTask(nextMode)));
       setIndex(0);
       setResults([]);

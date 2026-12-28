@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChangelogEntry, playFanfare, showConfettiLayer } from '../../utils/portalCore';
+import {
+  ChangelogEntry,
+  getAppPref,
+  playFanfare,
+  saveAppPref,
+  showConfettiLayer,
+} from '../../utils/portalCore';
 import { FRACTIONS_CHANGELOG, randInt } from './mathConfigs';
 
 interface FractionsAppProps {
@@ -38,6 +44,7 @@ interface FractionResult {
   isCorrect: boolean;
 }
 
+const VALID_MODES: FractionMode[] = ['mixed', 'add', 'sub', 'simplify', 'mixed-num'];
 const LENGTHS = [5, 10, 15];
 
 const gcd = (a: number, b: number) => {
@@ -186,9 +193,21 @@ export function FractionsApp({
   onOpenChangelog,
   onOpenPrivacy,
 }: FractionsAppProps) {
-  const [mode, setMode] = useState<FractionMode>('mixed');
-  const [sessionLength, setSessionLength] = useState(5);
-  const [queue, setQueue] = useState<FractionTask[]>(() => buildQueue('mixed', 5));
+  const [initialPrefs] = useState(() => {
+    const pref = getAppPref('math_zlomky');
+    const savedMode =
+      pref.mode && VALID_MODES.includes(pref.mode as FractionMode)
+        ? (pref.mode as FractionMode)
+        : 'mixed';
+    const savedLen =
+      pref.length && LENGTHS.includes(pref.length) ? pref.length : 5;
+    return { mode: savedMode, length: savedLen };
+  });
+  const [mode, setMode] = useState<FractionMode>(initialPrefs.mode);
+  const [sessionLength, setSessionLength] = useState(initialPrefs.length);
+  const [queue, setQueue] = useState<FractionTask[]>(() =>
+    buildQueue(initialPrefs.mode, initialPrefs.length)
+  );
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<FractionResult[]>([]);
   const [ansWhole, setAnsWhole] = useState('');
@@ -220,9 +239,12 @@ export function FractionsApp({
   }, [current, answered, finished]);
 
   const startSession = useCallback(
-    (nextMode: FractionMode = mode, nextLen: number = sessionLength) => {
+    (nextMode: FractionMode = mode, nextLen: number = sessionLength, persist = true) => {
       setMode(nextMode);
       setSessionLength(nextLen);
+      if (persist) {
+        saveAppPref('math_zlomky', { mode: nextMode, length: nextLen });
+      }
       setQueue(buildQueue(nextMode, nextLen));
       setIndex(0);
       setResults([]);

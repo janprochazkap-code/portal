@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChangelogEntry, playFanfare, showConfettiLayer } from '../../utils/portalCore';
+import {
+  ChangelogEntry,
+  getAppPref,
+  playFanfare,
+  saveAppPref,
+  showConfettiLayer,
+} from '../../utils/portalCore';
 import { GeneratedSessionItem, SessionExerciseConfig } from './mathConfigs';
 
 interface SessionExerciseAppProps {
@@ -38,10 +44,24 @@ export function SessionExerciseApp({
   onOpenChangelog,
   onOpenPrivacy,
 }: SessionExerciseAppProps) {
-  const [mode, setMode] = useState(config.modes[0].value);
-  const [sessionLength, setSessionLength] = useState(config.lengths[0]);
+  const readSaved = (cfg: SessionExerciseConfig) => {
+    const pref = getAppPref(cfg.appId);
+    const validMode =
+      pref.mode && cfg.modes.some((m) => m.value === pref.mode)
+        ? pref.mode
+        : cfg.modes[0].value;
+    const validLen =
+      pref.length && cfg.lengths.includes(pref.length)
+        ? pref.length
+        : cfg.lengths[0];
+    return { mode: validMode, length: validLen };
+  };
+
+  const [initialPrefs] = useState(() => readSaved(config));
+  const [mode, setMode] = useState(initialPrefs.mode);
+  const [sessionLength, setSessionLength] = useState(initialPrefs.length);
   const [items, setItems] = useState<GeneratedSessionItem[]>(() =>
-    Array.from({ length: config.lengths[0] }, () => config.generateItem(config.modes[0].value))
+    Array.from({ length: initialPrefs.length }, () => config.generateItem(initialPrefs.mode))
   );
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<SessionResult[]>([]);
@@ -60,9 +80,12 @@ export function SessionExerciseApp({
   const usesChoices = Boolean(currentItem?.options && currentItem.options.length > 0);
 
   const startSession = useCallback(
-    (nextMode = mode, nextLen = sessionLength) => {
+    (nextMode = mode, nextLen = sessionLength, persist = true) => {
       setMode(nextMode);
       setSessionLength(nextLen);
+      if (persist) {
+        saveAppPref(config.appId, { mode: nextMode, length: nextLen });
+      }
       setItems(Array.from({ length: nextLen }, () => config.generateItem(nextMode)));
       setIndex(0);
       setResults([]);
@@ -79,7 +102,8 @@ export function SessionExerciseApp({
 
   // Reset cleanly when switching between apps
   useEffect(() => {
-    startSession(config.modes[0].value, config.lengths[0]);
+    const saved = readSaved(config);
+    startSession(saved.mode, saved.length, false);
   }, [config.appId]);
 
   useEffect(() => {

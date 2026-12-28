@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { VYJM_WORDS, VyjmWord } from '../../data/vyjmenovanaWords';
-import { ChangelogEntry, playFanfare, showConfettiLayer } from '../../utils/portalCore';
+import {
+  ChangelogEntry,
+  getAppPref,
+  playFanfare,
+  saveAppPref,
+  showConfettiLayer,
+} from '../../utils/portalCore';
 
 interface VyjmenovanaSlovaAppProps {
   modalOpen: boolean;
@@ -225,9 +231,20 @@ export function VyjmenovanaSlovaApp({
   onOpenChangelog,
   onOpenPrivacy,
 }: VyjmenovanaSlovaAppProps) {
-  const [selectedCons, setSelectedCons] = useState<Set<ConsKey>>(() => new Set(ALL_CONSONANTS));
-  const [sessionLength, setSessionLength] = useState(5);
-  const [queue, setQueue] = useState<VyjmWord[]>(() => buildQueue(new Set(ALL_CONSONANTS), 5));
+  const [initialPrefs] = useState(() => {
+    const pref = getAppPref('cz_vyjmenovana');
+    const validCons = Array.isArray(pref.consonants)
+      ? pref.consonants.filter((c): c is ConsKey => ALL_CONSONANTS.includes(c as ConsKey))
+      : [];
+    const savedCons = validCons.length > 0 ? new Set(validCons) : new Set(ALL_CONSONANTS);
+    const savedLen = pref.length && LENGTHS.includes(pref.length) ? pref.length : 5;
+    return { cons: savedCons, length: savedLen };
+  });
+  const [selectedCons, setSelectedCons] = useState<Set<ConsKey>>(initialPrefs.cons);
+  const [sessionLength, setSessionLength] = useState(initialPrefs.length);
+  const [queue, setQueue] = useState<VyjmWord[]>(() =>
+    buildQueue(initialPrefs.cons, initialPrefs.length)
+  );
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<WordResult[]>([]);
   const [chosen, setChosen] = useState<AnsKey | null>(null);
@@ -242,9 +259,15 @@ export function VyjmenovanaSlovaApp({
   })();
 
   const startSession = useCallback(
-    (nextCons: Set<ConsKey> = selectedCons, nextLen: number = sessionLength) => {
+    (nextCons: Set<ConsKey> = selectedCons, nextLen: number = sessionLength, persist = true) => {
       setSelectedCons(nextCons);
       setSessionLength(nextLen);
+      if (persist) {
+        saveAppPref('cz_vyjmenovana', {
+          consonants: ALL_CONSONANTS.filter((c) => nextCons.has(c)),
+          length: nextLen,
+        });
+      }
       setQueue(buildQueue(nextCons, nextLen));
       setIndex(0);
       setResults([]);

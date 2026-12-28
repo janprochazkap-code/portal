@@ -4,7 +4,13 @@ import {
   SpellingCategory,
   SpellingWord,
 } from '../../data/czechSpellingWords';
-import { ChangelogEntry, playFanfare, showConfettiLayer } from '../../utils/portalCore';
+import {
+  ChangelogEntry,
+  getAppPref,
+  playFanfare,
+  saveAppPref,
+  showConfettiLayer,
+} from '../../utils/portalCore';
 
 interface SpellingTrainerAppProps {
   modalOpen: boolean;
@@ -89,9 +95,20 @@ export function SpellingTrainerApp({
   onOpenChangelog,
   onOpenPrivacy,
 }: SpellingTrainerAppProps) {
-  const [category, setCategory] = useState<'all' | SpellingCategory>('all');
-  const [sessionLength, setSessionLength] = useState(5);
-  const [queue, setQueue] = useState<SpellingWord[]>(() => buildQueue('all', 5));
+  const [initialPrefs] = useState(() => {
+    const pref = getAppPref('cz_pravopis');
+    const savedCat =
+      pref.mode && CATEGORIES.some((c) => c.key === pref.mode)
+        ? (pref.mode as 'all' | SpellingCategory)
+        : 'all';
+    const savedLen = pref.length && LENGTHS.includes(pref.length) ? pref.length : 5;
+    return { cat: savedCat, length: savedLen };
+  });
+  const [category, setCategory] = useState<'all' | SpellingCategory>(initialPrefs.cat);
+  const [sessionLength, setSessionLength] = useState(initialPrefs.length);
+  const [queue, setQueue] = useState<SpellingWord[]>(() =>
+    buildQueue(initialPrefs.cat, initialPrefs.length)
+  );
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<SpellingResult[]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -101,9 +118,16 @@ export function SpellingTrainerApp({
   const [showFanfareBanner, setShowFanfareBanner] = useState(false);
 
   const startSession = useCallback(
-    (nextCat: 'all' | SpellingCategory = category, nextLen: number = sessionLength) => {
+    (
+      nextCat: 'all' | SpellingCategory = category,
+      nextLen: number = sessionLength,
+      persist = true
+    ) => {
       setCategory(nextCat);
       setSessionLength(nextLen);
+      if (persist) {
+        saveAppPref('cz_pravopis', { mode: nextCat, length: nextLen });
+      }
       setQueue(buildQueue(nextCat, nextLen));
       setIndex(0);
       setResults([]);

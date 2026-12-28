@@ -66,9 +66,20 @@ export interface DailyChallengeSummary {
   totalCompletedDays: number;
 }
 
+export interface AppPreference {
+  mode?: string;
+  length?: number;
+  consonants?: string[];
+  tables?: number[];
+  maxResult?: number;
+}
+
 export interface PortalStorageState {
   scale: number;
   profile: string;
+  activeSubject?: SubjectKey;
+  gradeFilter?: 'all' | GradeKey;
+  appPrefs?: Record<string, AppPreference>;
   stats: Record<string, Record<string, AppStats>>;
   mistakes: PortalMistake[];
   dailyChallenge: DailyChallengeRecord;
@@ -83,6 +94,22 @@ export const STORAGE_KEY = 'skolni_portal_data_v1';
 export const DAILY_TASK_GOAL = 5;
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.6.7',
+    date: '2026-12-28',
+    changes: [
+      'Mobilní menu Filtr: uzamčeno rolování stránky na pozadí (včetně všech modálních oken) a omezeno přetečení dotykového rolování.',
+      'Mobilní menu Filtr: hlavička i spodní lišta s tlačítkem „Potvrdit a zavřít“ jsou nyní napevno připnuté, takže jsou vždy viditelné.',
+    ],
+  },
+  {
+    version: 'v1.6.6',
+    date: '2026-12-28',
+    changes: [
+      'Kompletní nastavení aplikace (velikost písma, zvolený předmět, ročník i volby režimů, délek a filtrů u jednotlivých cvičení) se nyní ukládá do localStorage.',
+      'Do menu Filtr přidáno tlačítko „Obnovit výchozí nastavení“, které smaže pouze nastavení (statistiky, Reparát i Denní Hra zůstanou zachovány).',
+    ],
+  },
   {
     version: 'v1.6.5',
     date: '2026-12-28',
@@ -624,6 +651,32 @@ export const formatDaysCs = (n: number): string => {
   return 'dní';
 };
 
+const VALID_SUBJECT_KEYS = new Set<SubjectKey>(['all', 'matematika', 'cestina', 'anglictina', 'prvouka']);
+const VALID_GRADE_KEYS = new Set<'all' | GradeKey>(['all', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'ostatni']);
+
+const sanitizeAppPrefs = (raw: unknown): Record<string, AppPreference> => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const result: Record<string, AppPreference> = {};
+  Object.entries(raw as Record<string, unknown>).forEach(([appId, val]) => {
+    if (!val || typeof val !== 'object' || Array.isArray(val)) return;
+    const obj = val as Record<string, unknown>;
+    const pref: AppPreference = {};
+    if (typeof obj.mode === 'string') pref.mode = obj.mode;
+    if (typeof obj.length === 'number' && Number.isFinite(obj.length)) pref.length = obj.length;
+    if (Array.isArray(obj.consonants)) {
+      pref.consonants = obj.consonants.filter((c): c is string => typeof c === 'string');
+    }
+    if (Array.isArray(obj.tables)) {
+      pref.tables = obj.tables.filter((t): t is number => typeof t === 'number' && Number.isFinite(t));
+    }
+    if (typeof obj.maxResult === 'number' && Number.isFinite(obj.maxResult)) {
+      pref.maxResult = obj.maxResult;
+    }
+    result[appId] = pref;
+  });
+  return result;
+};
+
 export const loadPortalState = (): PortalStorageState => {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -642,9 +695,21 @@ export const loadPortalState = (): PortalStorageState => {
             }
           : emptyDailyRecord();
 
+      const activeSubject: SubjectKey =
+        typeof parsed.activeSubject === 'string' && VALID_SUBJECT_KEYS.has(parsed.activeSubject as SubjectKey)
+          ? (parsed.activeSubject as SubjectKey)
+          : 'all';
+      const gradeFilter: 'all' | GradeKey =
+        typeof parsed.gradeFilter === 'string' && VALID_GRADE_KEYS.has(parsed.gradeFilter as 'all' | GradeKey)
+          ? (parsed.gradeFilter as 'all' | GradeKey)
+          : 'all';
+
       return {
         scale: typeof parsed.scale === 'number' ? parsed.scale : 100,
         profile: typeof parsed.profile === 'string' ? parsed.profile : 'Žák',
+        activeSubject,
+        gradeFilter,
+        appPrefs: sanitizeAppPrefs(parsed.appPrefs),
         stats: parsed.stats && typeof parsed.stats === 'object' ? parsed.stats : {},
         mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : [],
         dailyChallenge,
@@ -653,7 +718,16 @@ export const loadPortalState = (): PortalStorageState => {
   } catch {
     // ignore storage errors
   }
-  return { scale: 100, profile: 'Žák', stats: {}, mistakes: [], dailyChallenge: emptyDailyRecord() };
+  return {
+    scale: 100,
+    profile: 'Žák',
+    activeSubject: 'all',
+    gradeFilter: 'all',
+    appPrefs: {},
+    stats: {},
+    mistakes: [],
+    dailyChallenge: emptyDailyRecord(),
+  };
 };
 
 export const savePortalState = (state: PortalStorageState) => {
@@ -748,6 +822,55 @@ export const resetPortalStats = (): PortalStorageState => {
   return state;
 };
 
+export const getAppPref = (appId: string): AppPreference => {
+  const state = loadPortalState();
+  return state.appPrefs?.[appId] || {};
+};
+
+export const saveAppPref = (
+  appId: string,
+  patch: Partial<AppPreference>
+): PortalStorageState => {
+  const state = loadPortalState();
+  const prevPrefs = state.appPrefs || {};
+  state.appPrefs = {
+    ...prevPrefs,
+    [appId]: {
+      ...(prevPrefs[appId] || {}),
+      ...patch,
+    },
+  };
+  savePortalState(state);
+  return state;
+};
+
+export const savePortalPrefs = (patch: {
+  scale?: number;
+  activeSubject?: SubjectKey;
+  gradeFilter?: 'all' | GradeKey;
+}): PortalStorageState => {
+  const state = loadPortalState();
+  if (typeof patch.scale === 'number') state.scale = clampScale(patch.scale);
+  if (patch.activeSubject && VALID_SUBJECT_KEYS.has(patch.activeSubject)) {
+    state.activeSubject = patch.activeSubject;
+  }
+  if (patch.gradeFilter && VALID_GRADE_KEYS.has(patch.gradeFilter)) {
+    state.gradeFilter = patch.gradeFilter;
+  }
+  savePortalState(state);
+  return state;
+};
+
+export const resetPortalSettings = (): PortalStorageState => {
+  const state = loadPortalState();
+  state.scale = 100;
+  state.activeSubject = 'all';
+  state.gradeFilter = 'all';
+  state.appPrefs = {};
+  savePortalState(state);
+  return state;
+};
+
 export const resetAllPortalData = (): PortalStorageState => {
   try {
     window.localStorage.removeItem(STORAGE_KEY);
@@ -757,6 +880,9 @@ export const resetAllPortalData = (): PortalStorageState => {
   return {
     scale: 100,
     profile: 'Žák',
+    activeSubject: 'all',
+    gradeFilter: 'all',
+    appPrefs: {},
     stats: {},
     mistakes: [],
     dailyChallenge: emptyDailyRecord(),

@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CzechQuizItem } from '../../data/czechExercisesData';
-import { ChangelogEntry, playFanfare, showConfettiLayer } from '../../utils/portalCore';
+import {
+  ChangelogEntry,
+  getAppPref,
+  playFanfare,
+  saveAppPref,
+  showConfettiLayer,
+} from '../../utils/portalCore';
 import { CzechQuizConfig } from './czechConfigs';
 
 interface CzechQuizAppProps {
@@ -69,9 +75,20 @@ export function CzechQuizApp({
   onOpenChangelog,
   onOpenPrivacy,
 }: CzechQuizAppProps) {
-  const [category, setCategory] = useState('all');
-  const [sessionLength, setSessionLength] = useState(5);
-  const [queue, setQueue] = useState<QueuedItem[]>(() => buildQueue(config.items, 'all', 5));
+  const readSaved = (cfg: CzechQuizConfig) => {
+    const pref = getAppPref(cfg.appId);
+    const savedCat =
+      pref.mode && cfg.categories.some((c) => c.key === pref.mode) ? pref.mode : 'all';
+    const savedLen = pref.length && LENGTHS.includes(pref.length) ? pref.length : 5;
+    return { cat: savedCat, length: savedLen };
+  };
+
+  const [initialPrefs] = useState(() => readSaved(config));
+  const [category, setCategory] = useState(initialPrefs.cat);
+  const [sessionLength, setSessionLength] = useState(initialPrefs.length);
+  const [queue, setQueue] = useState<QueuedItem[]>(() =>
+    buildQueue(config.items, initialPrefs.cat, initialPrefs.length)
+  );
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<QuizResult[]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -81,9 +98,12 @@ export function CzechQuizApp({
   const [showFanfareBanner, setShowFanfareBanner] = useState(false);
 
   const startSession = useCallback(
-    (nextCat: string = category, nextLen: number = sessionLength) => {
+    (nextCat: string = category, nextLen: number = sessionLength, persist = true) => {
       setCategory(nextCat);
       setSessionLength(nextLen);
+      if (persist) {
+        saveAppPref(config.appId, { mode: nextCat, length: nextLen });
+      }
       setQueue(buildQueue(config.items, nextCat, nextLen));
       setIndex(0);
       setResults([]);
@@ -93,14 +113,15 @@ export function CzechQuizApp({
       setFinished(false);
       setShowFanfareBanner(false);
     },
-    [config.items, category, sessionLength]
+    [config.appId, config.items, category, sessionLength]
   );
 
   // Reset cleanly when switching between Czech apps
   useEffect(() => {
-    setCategory('all');
-    setSessionLength(5);
-    setQueue(buildQueue(config.items, 'all', 5));
+    const saved = readSaved(config);
+    setCategory(saved.cat);
+    setSessionLength(saved.length);
+    setQueue(buildQueue(config.items, saved.cat, saved.length));
     setIndex(0);
     setResults([]);
     setChosen(null);

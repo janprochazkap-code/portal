@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { KRAJE_DATA, OKRESY_DATA, RegionPair } from '../../data/geoData';
-import { ChangelogEntry, playFanfare, showConfettiLayer } from '../../utils/portalCore';
+import {
+  ChangelogEntry,
+  getAppPref,
+  playFanfare,
+  saveAppPref,
+  showConfettiLayer,
+} from '../../utils/portalCore';
 
 interface RegionMatchAppProps {
   variant: 'kraje' | 'okresy';
@@ -166,15 +172,30 @@ export function RegionMatchApp({
   onOpenPrivacy,
 }: RegionMatchAppProps) {
   const cfg = VARIANT_CONFIG[variant];
-  const [mode, setMode] = useState<MatchMode>('region-to-city');
-  const [sessionLength, setSessionLength] = useState(5);
+  const readSaved = (c: typeof cfg) => {
+    const pref = getAppPref(c.appId);
+    const savedMode: MatchMode =
+      pref.mode === 'region-to-city' || pref.mode === 'city-to-region'
+        ? pref.mode
+        : 'region-to-city';
+    const validLens = c.lengths.map((l) => l.value);
+    const savedLen =
+      pref.length && validLens.includes(pref.length) ? pref.length : c.lengths[0].value;
+    return { mode: savedMode, length: savedLen };
+  };
+
   const [initialSession] = useState(() => {
-    const q = buildQueue(cfg.data, 'region-to-city', 5);
+    const saved = readSaved(cfg);
+    const q = buildQueue(cfg.data, saved.mode, saved.length);
     return {
+      mode: saved.mode,
+      length: saved.length,
       queue: q,
-      options: q[0] ? buildOptions(cfg.data, q[0], 'region-to-city') : [],
+      options: q[0] ? buildOptions(cfg.data, q[0], saved.mode) : [],
     };
   });
+  const [mode, setMode] = useState<MatchMode>(initialSession.mode);
+  const [sessionLength, setSessionLength] = useState(initialSession.length);
   const [queue, setQueue] = useState<RegionPair[]>(initialSession.queue);
   const [options, setOptions] = useState<string[]>(initialSession.options);
   const [index, setIndex] = useState(0);
@@ -189,10 +210,13 @@ export function RegionMatchApp({
   const nextBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const startSession = useCallback(
-    (nextMode: MatchMode = mode, nextLen: number = sessionLength) => {
+    (nextMode: MatchMode = mode, nextLen: number = sessionLength, persist = true) => {
       const nextQueue = buildQueue(cfg.data, nextMode, nextLen);
       setMode(nextMode);
       setSessionLength(nextLen);
+      if (persist) {
+        saveAppPref(cfg.appId, { mode: nextMode, length: nextLen });
+      }
       setQueue(nextQueue);
       setOptions(nextQueue[0] ? buildOptions(cfg.data, nextQueue[0], nextMode) : []);
       setIndex(0);
@@ -204,12 +228,13 @@ export function RegionMatchApp({
       setShowFanfareBanner(false);
       answeredAtRef.current = 0;
     },
-    [cfg.data, mode, sessionLength]
+    [cfg.appId, cfg.data, mode, sessionLength]
   );
 
   // Reset cleanly when switching between Kraje and Okresy
   useEffect(() => {
-    startSession('region-to-city', 5);
+    const saved = readSaved(cfg);
+    startSession(saved.mode, saved.length, false);
   }, [variant]);
 
   useEffect(() => {

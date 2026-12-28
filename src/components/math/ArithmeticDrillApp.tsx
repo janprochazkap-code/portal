@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChangelogEntry, playFanfare, showConfettiLayer } from '../../utils/portalCore';
+import {
+  ChangelogEntry,
+  getAppPref,
+  playFanfare,
+  saveAppPref,
+  showConfettiLayer,
+} from '../../utils/portalCore';
 import { ArithmeticDrillConfig, randInt } from './mathConfigs';
 
 interface ArithmeticDrillAppProps {
@@ -173,11 +179,28 @@ export function ArithmeticDrillApp({
   onOpenChangelog,
   onOpenPrivacy,
 }: ArithmeticDrillAppProps) {
-  const [selectedTables, setSelectedTables] = useState<Set<number>>(() => new Set(ALL_TABLES));
-  const [maxResult, setMaxResult] = useState(100);
-  const [sessionLength, setSessionLength] = useState(5);
+  const readSaved = (appId: string) => {
+    const pref = getAppPref(appId);
+    const savedTables = Array.isArray(pref.tables)
+      ? new Set(pref.tables.filter((t) => ALL_TABLES.includes(t)))
+      : new Set(ALL_TABLES);
+    const savedMax =
+      typeof pref.maxResult === 'number' && MAX_OPTIONS.some((o) => o.value === pref.maxResult)
+        ? pref.maxResult
+        : 100;
+    const savedLen =
+      typeof pref.length === 'number' && LENGTH_OPTIONS.includes(pref.length)
+        ? pref.length
+        : 5;
+    return { tables: savedTables, maxResult: savedMax, length: savedLen };
+  };
+
+  const [initialPrefs] = useState(() => readSaved(config.appId));
+  const [selectedTables, setSelectedTables] = useState<Set<number>>(initialPrefs.tables);
+  const [maxResult, setMaxResult] = useState(initialPrefs.maxResult);
+  const [sessionLength, setSessionLength] = useState(initialPrefs.length);
   const [queue, setQueue] = useState<DrillQuestion[]>(() =>
-    buildQueue(config.kind, new Set(ALL_TABLES), 100, 5)
+    buildQueue(config.kind, initialPrefs.tables, initialPrefs.maxResult, initialPrefs.length)
   );
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<DrillResult[]>([]);
@@ -197,11 +220,19 @@ export function ArithmeticDrillApp({
     (
       nextTables: Set<number> = selectedTables,
       nextMax: number = maxResult,
-      nextLen: number = sessionLength
+      nextLen: number = sessionLength,
+      persist = true
     ) => {
       setSelectedTables(nextTables);
       setMaxResult(nextMax);
       setSessionLength(nextLen);
+      if (persist) {
+        saveAppPref(config.appId, {
+          tables: ALL_TABLES.filter((t) => nextTables.has(t)),
+          maxResult: nextMax,
+          length: nextLen,
+        });
+      }
       setQueue(buildQueue(config.kind, nextTables, nextMax, nextLen));
       setIndex(0);
       setResults([]);
@@ -214,11 +245,12 @@ export function ArithmeticDrillApp({
       setShowFanfareBanner(false);
       answeredAtRef.current = 0;
     },
-    [config.kind, selectedTables, maxResult, sessionLength]
+    [config.appId, config.kind, selectedTables, maxResult, sessionLength]
   );
 
   useEffect(() => {
-    startSession(new Set(ALL_TABLES), 100, 5);
+    const saved = readSaved(config.appId);
+    startSession(saved.tables, saved.maxResult, saved.length, false);
   }, [config.appId]);
 
   useEffect(() => {
