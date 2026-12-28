@@ -39,7 +39,7 @@ const MAX_OPTIONS = [
   { value: 50, label: '50' },
   { value: 100, label: '100' },
   { value: 200, label: '200' },
-  { value: 0, label: 'Bez omezení' },
+  { value: 0, label: 'do 500' },
 ];
 const LENGTH_OPTIONS = [5, 10, 15];
 
@@ -406,6 +406,7 @@ export function ArithmeticDrillApp({
             <div>
               <div className="progress-text">
                 Příklad {index + 1} / {queue.length}
+                {selectedTables.size === 0 ? ' • čísla 1–3' : ''}
               </div>
 
               <div className="math-prompt">

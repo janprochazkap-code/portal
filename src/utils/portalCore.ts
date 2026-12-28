@@ -37,7 +37,8 @@ export interface PortalMistake {
   answer: string;
   explain?: string;
   options?: string[];
-  compareMode?: 'number' | 'text-ci' | 'choice' | 'fraction';
+  compareMode?: 'number' | 'text-ci' | 'choice' | 'fraction' | 'time';
+  clock?: { hour: number; minute: number };
   ts: number;
 }
 
@@ -82,6 +83,55 @@ export const STORAGE_KEY = 'skolni_portal_data_v1';
 export const DAILY_TASK_GOAL = 5;
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.6.2',
+    date: '2026-12-28',
+    changes: [
+      'Hodiny a čas a Reparát: chyby ze čtení analogového ciferníku se nyní ukládají do Reparátu i s obrázkem hodin; u intervalů se vyžaduje kladný počet minut (> 0).',
+      'Denní Hra: fanfára za splnění celé denní sady se spustí až po návratu na Domů nebo Denní Hru (nepřekrývá se s fanfárou cvičení). Reset statistik nyní smaže i sérii, rekord a splněné dny Denní Hry.',
+      'Český jazyk: v Koncovkách podst. jmen odstraněna neplatná volba „ý“, ve Velkých a zdvojených přidány kontrasty bez zdvojení a upřesněna skupina na švu předpony, v Čárce ve větě odstraněna nápověda v zadání, ve Spodobě znělosti nahrazeno knižní „jež“ slovem „věž“ a zkrácen popis karty.',
+      'Úklid a sjednocení: odstraněn zbytkový náhledový modal, aktualizováno datum a text resetu v Ochraně soukromí, upřesněn limit „do 500“ v početních trenažérech, nápověda „Číslo bez jednotky“ v Obsahu a obvodu, popisek globálních dat Denní Hry ve Statistikách a rozšířen automatický audit o nová data češtiny.',
+    ],
+  },
+  {
+    version: 'v1.6.1',
+    date: '2026-12-28',
+    changes: [
+      'Spodoba znělosti: opraveno 30 nápověd, které předem prozrazovaly odpověď, a upravena věta u slova „les“.',
+      'Ú/Ů a Ě/JE: opraven neexistující tvar „větr“ na „větrný“.',
+      'Reparát: po vymazání seznamu chyb se nyní vyprázdní i aktivní fronta, přidány klávesové zkratky 1–4, dlouhé věty se zobrazují pod sebou a nápověda už neopakuje zadání.',
+      'Hodiny a čas: chybová hláška při neplatném vstupu zmizí hned při úpravě odpovědi.',
+    ],
+  },
+  {
+    version: 'v1.6.0',
+    date: '2026-12-28',
+    changes: [
+      'Přidáno 7 nových cvičení pro Český jazyk: Ú/Ů a Ě/JE (3. roč.), Spodoba znělosti (3. roč.), Slovní druhy (4. roč.), Koncovky podst. jmen (4. roč.), Shoda podmětu (5. roč.), Velká a zdvojená písmena (5. roč.) a Čárka ve větě (7. roč.).',
+      'Všechna nová cvičení využívají jednotný design, délku 5 / 10 / 15, nápovědu, klávesové zkratky, oslavu 100 % i automatické ukládání chyb do Reparátu.',
+    ],
+  },
+  {
+    version: 'v1.5.3',
+    date: '2026-12-27',
+    changes: [
+      'Zkráceny popisky všech úloh na kartách a v seznamech pro přehlednější zobrazení při zachování čitelné velikosti písma.',
+    ],
+  },
+  {
+    version: 'v1.5.2',
+    date: '2026-12-27',
+    changes: [
+      'Přejmenování „Denní úkoly“ na „Denní Hra“ v hlavičce, na úvodní stránce (desktop i mobil), ve Statistikách i v informacích o ochraně soukromí.',
+    ],
+  },
+  {
+    version: 'v1.5.1',
+    date: '2026-12-27',
+    changes: [
+      'Obsah horní lišty i patičky na počítači (včetně podstránek) se nyní na širokých monitorech zarovnává do stejné šířky jako hlavní obsah stránky (82rem na úvodu, 72rem na podstránkách). Pozadí a oddělovací linky zůstávají přes celou šířku okna.',
+    ],
+  },
   {
     version: 'v1.5.0',
     date: '2026-12-27',
@@ -319,22 +369,29 @@ export const GRADE_LABELS: Record<GradeKey, string> = {
 };
 
 export const APPS: PortalAppItem[] = [
-  { id: 'math_zlomky', subject: 'matematika', grade: '7', title: '🍕 Zlomky', desc: 'Sčítání, odčítání, krácení a smíšená čísla.', url: 'apps/matematika/zlomky.html', ready: true },
-  { id: 'math_porovnani_zlomku', subject: 'matematika', grade: '7', title: '⚖️ Porovnávání zlomků', desc: 'Znaménka <, >, = a převod na desetinná čísla.', url: 'apps/matematika/porovnavani-zlomku.html', ready: true },
-  { id: 'math_procenta', subject: 'matematika', grade: '7', title: '💯 Procenta a zlomky', desc: 'Procento z čísla i převody mezi zlomkem a %.', url: 'apps/matematika/procenta.html', ready: true },
-  { id: 'math_nasobeni_deleni', subject: 'matematika', grade: '4', title: '✖️ Násobení a dělení', desc: 'Násobení a dělení s rychlým ověřením.', url: 'apps/matematika/nasobeni-deleni.html', ready: true },
-  { id: 'math_scitani', subject: 'matematika', grade: '3', title: '➕ Sčítání a odčítání', desc: 'Sčítání a odčítání s rychlým ověřením.', url: 'apps/matematika/scitani.html', ready: true },
-  { id: 'math_poradi_operaci', subject: 'matematika', grade: '4', title: '🧮 Pořadí operací', desc: 'Přednost násobení, dělení a závorek krok za krokem.', url: 'apps/matematika/poradi-operaci.html', ready: true },
-  { id: 'math_zaokrouhlovani', subject: 'matematika', grade: '4', title: '🔢 Zaokrouhlování čísel', desc: 'Desítky, stovky, tisíce a desetinná místa.', url: 'apps/matematika/zaokrouhlovani.html', ready: true },
-  { id: 'math_prevody', subject: 'matematika', grade: '5', title: '📏 Jednotky a převody', desc: 'Délka, hmotnost a čas s přesnými převody.', url: 'apps/matematika/prevody-jednotek.html', ready: true },
-  { id: 'math_hodiny', subject: 'matematika', grade: '4', title: '🕒 Hodiny a čas', desc: 'Čtení analogových hodin a časové intervaly.', url: 'apps/matematika/hodiny.html', ready: true },
-  { id: 'math_obsah_obvod', subject: 'matematika', grade: '5', title: '📐 Obsah a obvod', desc: 'Čtverec a obdélník s rychlým výpočtem.', url: 'apps/matematika/obsah-obvod.html', ready: true },
-  { id: 'math_mocniny', subject: 'matematika', grade: '8', title: '²√ Mocniny a odmocniny', desc: 'Druhé a třetí mocniny a malé odmocniny.', url: 'apps/matematika/mocniny-odmocniny.html', ready: true },
-  { id: 'math_rimske', subject: 'matematika', grade: '5', title: '🏛️ Římské číslice', desc: 'Převody mezi římskými a arabskými čísly.', url: 'apps/matematika/rimske.html', ready: true },
-  { id: 'cz_vyjmenovana', subject: 'cestina', grade: '3', title: '📖 Vyjmenovaná slova', desc: 'Procvičování po všech souhláskách.', url: 'apps/cestina/vyjmenovana-slova.html', ready: true },
-  { id: 'cz_pravopis', subject: 'cestina', grade: '4', title: '✍️ Pravopisný trenažér', desc: 'Mě/mně, předpony s/z a tvrdé/měkké i/y.', url: 'apps/cestina/pravopis.html', ready: true },
-  { id: 'prv_map', subject: 'prvouka', grade: '4', title: '🗺️ Kraje ČR', desc: 'Přiřazování krajských měst.', url: 'apps/prvouka/kraje.html', ready: true },
-  { id: 'prv_districts', subject: 'prvouka', grade: 'ostatni', title: '🏙️ Okresní města', desc: 'Přiřazování okresních měst.', url: 'apps/prvouka/okresy.html', ready: true },
+  { id: 'math_zlomky', subject: 'matematika', grade: '7', title: '🍕 Zlomky', desc: 'Operace a smíšená čísla.', url: 'apps/matematika/zlomky.html', ready: true },
+  { id: 'math_porovnani_zlomku', subject: 'matematika', grade: '7', title: '⚖️ Porovnávání zlomků', desc: 'Znaménka <, >, = a převody.', url: 'apps/matematika/porovnavani-zlomku.html', ready: true },
+  { id: 'math_procenta', subject: 'matematika', grade: '7', title: '💯 Procenta a zlomky', desc: 'Procento z čísla a převody.', url: 'apps/matematika/procenta.html', ready: true },
+  { id: 'math_nasobeni_deleni', subject: 'matematika', grade: '4', title: '✖️ Násobení a dělení', desc: 'Procvičování × a ÷.', url: 'apps/matematika/nasobeni-deleni.html', ready: true },
+  { id: 'math_scitani', subject: 'matematika', grade: '3', title: '➕ Sčítání a odčítání', desc: 'Procvičování + a −.', url: 'apps/matematika/scitani.html', ready: true },
+  { id: 'math_poradi_operaci', subject: 'matematika', grade: '4', title: '🧮 Pořadí operací', desc: 'Přednost operací a závorek.', url: 'apps/matematika/poradi-operaci.html', ready: true },
+  { id: 'math_zaokrouhlovani', subject: 'matematika', grade: '4', title: '🔢 Zaokrouhlování čísel', desc: 'Celá i desetinná čísla.', url: 'apps/matematika/zaokrouhlovani.html', ready: true },
+  { id: 'math_prevody', subject: 'matematika', grade: '5', title: '📏 Jednotky a převody', desc: 'Délka, hmotnost a čas.', url: 'apps/matematika/prevody-jednotek.html', ready: true },
+  { id: 'math_hodiny', subject: 'matematika', grade: '4', title: '🕒 Hodiny a čas', desc: 'Ciferník a časové intervaly.', url: 'apps/matematika/hodiny.html', ready: true },
+  { id: 'math_obsah_obvod', subject: 'matematika', grade: '5', title: '📐 Obsah a obvod', desc: 'Čtverec a obdélník.', url: 'apps/matematika/obsah-obvod.html', ready: true },
+  { id: 'math_mocniny', subject: 'matematika', grade: '8', title: '²√ Mocniny a odmocniny', desc: '2. a 3. mocniny, odmocniny.', url: 'apps/matematika/mocniny-odmocniny.html', ready: true },
+  { id: 'math_rimske', subject: 'matematika', grade: '5', title: '🏛️ Římské číslice', desc: 'Převody římských čísel.', url: 'apps/matematika/rimske.html', ready: true },
+  { id: 'cz_vyjmenovana', subject: 'cestina', grade: '3', title: '📖 Vyjmenovaná slova', desc: 'Po všech souhláskách.', url: 'apps/cestina/vyjmenovana-slova.html', ready: true },
+  { id: 'cz_u_je', subject: 'cestina', grade: '3', title: '🔤 Ú/Ů a Ě/JE', desc: 'Ú/ů a bě/bje, vě/vje.', url: 'apps/cestina/u-je.html', ready: true },
+  { id: 'cz_spodoba', subject: 'cestina', grade: '3', title: '🔊 Spodoba znělosti', desc: 'Souhlásky b/p, d/t, v/f.', url: 'apps/cestina/spodoba.html', ready: true },
+  { id: 'cz_pravopis', subject: 'cestina', grade: '4', title: '✍️ Pravopisný trenažér', desc: 'Mě/mně, s/z a i/y.', url: 'apps/cestina/pravopis.html', ready: true },
+  { id: 'cz_slovni_druhy', subject: 'cestina', grade: '4', title: '🏷️ Slovní druhy', desc: 'Určování 10 slovních druhů.', url: 'apps/cestina/slovni-druhy.html', ready: true },
+  { id: 'cz_koncovky_pj', subject: 'cestina', grade: '4', title: '🧩 Koncovky podst. jmen', desc: 'Koncovky i/í/y podle vzorů.', url: 'apps/cestina/koncovky-pj.html', ready: true },
+  { id: 'cz_shoda', subject: 'cestina', grade: '5', title: '✅ Shoda podmětu', desc: 'Koncovky -i / -y / -a ve větách.', url: 'apps/cestina/shoda.html', ready: true },
+  { id: 'cz_velka_zdvojena', subject: 'cestina', grade: '5', title: '🔠 Velká a zdvojená', desc: 'Velká písmena a předpony.', url: 'apps/cestina/velka-zdvojena.html', ready: true },
+  { id: 'cz_carka', subject: 'cestina', grade: '7', title: '✏️ Čárka ve větě', desc: 'Čárky v souvětí a oslovení.', url: 'apps/cestina/carka.html', ready: true },
+  { id: 'prv_map', subject: 'prvouka', grade: '4', title: '🗺️ Kraje ČR', desc: 'Kraje a krajská města.', url: 'apps/prvouka/kraje.html', ready: true },
+  { id: 'prv_districts', subject: 'prvouka', grade: 'ostatni', title: '🏙️ Okresní města', desc: 'Okresy a okresní města.', url: 'apps/prvouka/okresy.html', ready: true },
 ];
 
 export const SUBJECT_TABS: { key: SubjectKey; label: string }[] = [
@@ -663,6 +720,7 @@ export const clearPortalMistakes = () => {
 export const resetPortalStats = (): PortalStorageState => {
   const state = loadPortalState();
   state.stats = {};
+  state.dailyChallenge = { completedDays: [], bestStreak: 0 };
   savePortalState(state);
   return state;
 };

@@ -444,12 +444,13 @@ export function StatsPage({
           </div>
         </section>
 
-        <section className="stats-daily-section" aria-label="Denní úkoly a rekord">
+        <section className="stats-daily-section" aria-label="Denní Hra a rekord">
           <div className="stats-section-header" style={{ marginTop: '1.25rem', marginBottom: '0.65rem' }}>
             <h2 className="section-title" style={{ marginBottom: 0 }}>
-              Denní úkoly a rekord
+              Denní Hra a rekord
             </h2>
             <span className="portal-count-text">
+              {gradeFilter !== 'all' ? 'Celkem za všechny ročníky • ' : ''}
               Dnes splněno: {dailySummary.doneCount} / {dailySummary.totalCount}
             </span>
           </div>

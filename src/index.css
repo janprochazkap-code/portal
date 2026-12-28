@@ -45,7 +45,7 @@ body {
 .header-top {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  padding: 0.75rem 1.5rem;
+  padding: 0.75rem max(1.5rem, calc((100% - 72rem) / 2 + 1.5rem));
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -357,7 +357,7 @@ body {
 .footer {
   background: var(--surface);
   border-top: 1px solid var(--border);
-  padding: 0.9rem 1.5rem;
+  padding: 0.9rem max(1.5rem, calc((100% - 72rem) / 2 + 1.5rem));
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -1217,6 +1217,41 @@ body {
   padding: 0.48rem 0.9rem;
   font-size: 1.15rem;
   font-weight: 800;
+}
+
+.sentence-prompt {
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.45;
+  margin: 0.75rem 0 1.5rem;
+  color: var(--text);
+}
+
+.highlight-word {
+  display: inline-block;
+  padding: 0.05rem 0.42rem;
+  border-radius: 0.4rem;
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-bottom: 3px solid var(--primary);
+  font-weight: 800;
+}
+
+.choice-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-width: 34rem;
+  margin: 0 auto 1.15rem;
+}
+
+.choice-btn-sentence {
+  width: 100%;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  padding: 0.8rem 1rem;
 }
 
 .region-prompt {
@@ -2111,7 +2146,7 @@ body {
   .portal-desktop-header {
     background: var(--surface);
     border-bottom: 1px solid var(--border);
-    padding: 0 2rem;
+    padding: 0 max(2rem, calc((100% - 82rem) / 2 + 2rem));
     height: 64px;
     display: flex;
     align-items: center;
@@ -2359,12 +2394,14 @@ body {
 
   .portal-desktop-footer {
     display: flex;
+    padding-left: max(2rem, calc((100% - 82rem) / 2 + 2rem));
+    padding-right: max(2rem, calc((100% - 82rem) / 2 + 2rem));
   }
 }
 
 @media (min-width: 960px) and (max-width: 1150px) {
   .portal-desktop-header {
-    padding: 0 1.25rem;
+    padding: 0 max(1.25rem, calc((100% - 82rem) / 2 + 1.25rem));
     gap: 1rem;
   }
 
@@ -2383,6 +2420,11 @@ body {
     grid-template-columns: 13.5rem minmax(0, 1fr);
     gap: 1.25rem;
     padding: 1.25rem;
+  }
+
+  .portal-desktop-footer {
+    padding-left: max(1.25rem, calc((100% - 82rem) / 2 + 1.25rem));
+    padding-right: max(1.25rem, calc((100% - 82rem) / 2 + 1.25rem));
   }
 }
 

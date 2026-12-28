@@ -160,8 +160,13 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
     ],
     lengths: [5, 10, 15],
     kbTip: 'Enter = ověřit / další úloha.',
-    placeholder: 'Výsledek',
+    placeholder: 'Číslo bez jednotky',
     changelog: [
+      {
+        version: 'v1.1.1',
+        date: '2026-12-28',
+        changes: ['Upřesněn popisek vstupního pole na „Číslo bez jednotky“.'],
+      },
       {
         version: 'v1.1.0',
         date: '2026-12-26',

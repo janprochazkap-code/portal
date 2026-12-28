@@ -12,7 +12,8 @@ interface ClockTimeAppProps {
     prompt: string;
     answer: string;
     explain?: string;
-    compareMode?: 'number' | 'text-ci';
+    compareMode?: 'number' | 'text-ci' | 'time';
+    clock?: { hour: number; minute: number };
   }) => void;
   onOpenChangelog: (entries: ChangelogEntry[]) => void;
   onOpenPrivacy: () => void;
@@ -39,6 +40,15 @@ interface ClockResult {
 
 const PAGE_CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v1.2.0',
+    date: '2026-12-28',
+    changes: [
+      'Chyby ze čtení analogového ciferníku se nyní ukládají do Reparátu včetně zobrazení hodin.',
+      'Chybová hláška při neplatném vstupu zmizí hned při úpravě odpovědi.',
+      'U časových intervalů se nyní vyžaduje kladný počet minut (> 0).',
+    ],
+  },
+  {
     version: 'v1.1.0',
     date: '2026-12-26',
     changes: [
@@ -59,7 +69,7 @@ const PAGE_CHANGELOG: ChangelogEntry[] = [
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
-const normalizeTime = (raw: string): string | null => {
+export const normalizeTime = (raw: string): string | null => {
   const m = raw.trim().replace('.', ':').match(/^(\d{1,2})\s*:\s*(\d{2})$/);
   if (!m) return null;
   const h = Number(m[1]);
@@ -111,7 +121,7 @@ function generateTask(mode: ClockMode): ClockTask {
   };
 }
 
-function AnalogClock({ hour, minute }: { hour: number; minute: number }) {
+export function AnalogClock({ hour, minute }: { hour: number; minute: number }) {
   const minuteAngle = minute * 6;
   const hourAngle = ((hour % 12) + minute / 60) * 30;
   const numbers = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
@@ -249,7 +259,7 @@ export function ClockTimeApp({
     } else {
       const cleaned = raw.replace(/\s*min(ut|uty|\.)?$/i, '').replace(',', '.');
       const nUser = Number(cleaned);
-      if (!cleaned || !Number.isFinite(nUser) || nUser < 0) {
+      if (!cleaned || !Number.isFinite(nUser) || nUser <= 0) {
         setFeedback({
           ok: false,
           text: 'Zadej kladný počet minut (např. 45).',
@@ -264,15 +274,27 @@ export function ClockTimeApp({
     checkedAtRef.current = Date.now();
     setResults((prev) => [...prev, { task: current, chosen: raw, isCorrect }]);
     onResult('math_hodiny', isCorrect);
-    if (!isCorrect && onMistake && current.kind === 'interval') {
-      onMistake({
-        appId: 'math_hodiny',
-        subtitle: current.subtitle,
-        prompt: current.prompt,
-        answer: current.answer,
-        explain: current.explain,
-        compareMode: 'number',
-      });
+    if (!isCorrect && onMistake) {
+      if (current.kind === 'read' && current.hour !== undefined && current.minute !== undefined) {
+        onMistake({
+          appId: 'math_hodiny',
+          subtitle: current.subtitle,
+          prompt: `${current.prompt} (${current.hour}:${pad2(current.minute)})`,
+          answer: current.answer,
+          explain: current.explain,
+          compareMode: 'time',
+          clock: { hour: current.hour, minute: current.minute },
+        });
+      } else if (current.kind === 'interval') {
+        onMistake({
+          appId: 'math_hodiny',
+          subtitle: current.subtitle,
+          prompt: current.prompt,
+          answer: current.answer,
+          explain: current.explain,
+          compareMode: 'number',
+        });
+      }
     }
     setFeedback({
       ok: isCorrect,
@@ -399,7 +421,10 @@ export function ClockTimeApp({
                   type="text"
                   className="answer-input"
                   value={inputValue}
-                  onChange={(e) => setInputValue(e.target.value)}
+                  onChange={(e) => {
+                    setInputValue(e.target.value);
+                    if (stage === 'answer' && feedback) setFeedback(null);
+                  }}
                   disabled={stage === 'checked'}
                   placeholder={current.placeholder}
                   aria-label={current.kind === 'read' ? 'Čas na hodinách' : 'Odpověď v minutách'}

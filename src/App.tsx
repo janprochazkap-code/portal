@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CZECH_QUIZ_CONFIGS } from './components/cestina/czechConfigs';
+import { CzechQuizApp } from './components/cestina/CzechQuizApp';
 import { SpellingTrainerApp } from './components/cestina/SpellingTrainerApp';
 import { VyjmenovanaSlovaApp } from './components/cestina/VyjmenovanaSlovaApp';
 import { ArithmeticDrillApp } from './components/math/ArithmeticDrillApp';
@@ -54,6 +56,7 @@ const INTEGRATED_APP_IDS = new Set<string>([
   'prv_map',
   'prv_districts',
   'portal_reparat',
+  ...Object.keys(CZECH_QUIZ_CONFIGS),
   ...Object.keys(SESSION_MATH_CONFIGS),
   ...Object.keys(ARITHMETIC_DRILL_CONFIGS),
 ]);
@@ -198,9 +201,7 @@ export default function App() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetDone, setResetDone] = useState(false);
-  const [unattachedApp, setUnattachedApp] = useState<PortalAppItem | null>(null);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
-  const [showFanfareBanner, setShowFanfareBanner] = useState(false);
   const gridContainerRef = useRef<HTMLDivElement | null>(null);
   const [gridCols, setGridCols] = useState<number>(() =>
     typeof window !== 'undefined' ? computeGridCols(Math.min(window.innerWidth - 310, 960)) : 3
@@ -234,7 +235,6 @@ export default function App() {
         setChangelogEntries(null);
         setPrivacyOpen(false);
         setConfirmReset(false);
-        setUnattachedApp(null);
         setMobileSheetOpen(false);
       }
     };
@@ -304,21 +304,12 @@ export default function App() {
     if (INTEGRATED_APP_IDS.has(app.id)) {
       setActiveAppId(app.id);
       window.scrollTo({ top: 0, behavior: 'auto' });
-    } else {
-      setShowFanfareBanner(false);
-      setUnattachedApp(app);
     }
   };
 
   const handleResetFilters = () => {
     setActiveSubject('all');
     setGradeFilter('all');
-  };
-
-  const handleTestFanfare = () => {
-    playFanfare();
-    showConfettiLayer();
-    setShowFanfareBanner(true);
   };
 
   const subjectFilteredApps = useMemo(
@@ -357,13 +348,14 @@ export default function App() {
 
   useEffect(() => {
     const celebratedDay = portalState.dailyChallenge?.lastCelebratedDay;
-    if (dailySummary.allDoneToday && celebratedDay !== dailySummary.dateKey) {
+    const isPortalOverview = !activeAppId || activeAppId === 'portal_daily';
+    if (isPortalOverview && dailySummary.allDoneToday && celebratedDay !== dailySummary.dateKey) {
       playFanfare();
       showConfettiLayer();
       const updated = markDailyCelebrated(dailySummary.dateKey);
       setPortalState({ ...updated });
     }
-  }, [dailySummary.allDoneToday, dailySummary.dateKey, portalState.dailyChallenge?.lastCelebratedDay]);
+  }, [activeAppId, dailySummary.allDoneToday, dailySummary.dateKey, portalState.dailyChallenge?.lastCelebratedDay]);
 
   const handleAppBack = useCallback(() => {
     if (returnToDaily) {
@@ -380,14 +372,11 @@ export default function App() {
       setReturnToDaily(true);
       setActiveAppId(app.id);
       window.scrollTo({ top: 0, behavior: 'auto' });
-    } else {
-      setShowFanfareBanner(false);
-      setUnattachedApp(app);
     }
   }, []);
 
   const hasActiveFilter = activeSubject !== 'all' || gradeFilter !== 'all';
-  const modalOpen = Boolean(changelogEntries || privacyOpen || unattachedApp || mobileSheetOpen);
+  const modalOpen = Boolean(changelogEntries || privacyOpen || mobileSheetOpen);
   const mistakes = portalState.mistakes || [];
 
   const headingText =
@@ -544,6 +533,21 @@ export default function App() {
       );
     }
 
+    const czechConfig = CZECH_QUIZ_CONFIGS[activeAppId];
+    if (czechConfig) {
+      return (
+        <CzechQuizApp
+          config={czechConfig}
+          modalOpen={modalOpen}
+          onBack={handleAppBack}
+          onResult={handleRecordResult}
+          onMistake={handleRecordMistake}
+          onOpenChangelog={handleOpenChangelog}
+          onOpenPrivacy={handleOpenPrivacy}
+        />
+      );
+    }
+
     const sessionConfig = SESSION_MATH_CONFIGS[activeAppId];
     if (sessionConfig) {
       return (
@@ -599,7 +603,7 @@ export default function App() {
                 onClick={openDaily}
               >
                 <span aria-hidden="true">{dailySummary.allDoneToday ? '✅' : '🔥'}</span>
-                <span>Denní úkoly</span>
+                <span>Denní Hra</span>
                 <span className="daily-header-count">
                   {dailySummary.allDoneToday
                     ? 'Splněno'
@@ -633,7 +637,7 @@ export default function App() {
                 type="button"
                 className={`daily-header-btn mobile${dailySummary.allDoneToday ? ' done' : ''}`}
                 onClick={openDaily}
-                aria-label={`Denní úkoly: ${dailySummary.doneCount} z ${dailySummary.totalCount} splněno`}
+                aria-label={`Denní Hra: ${dailySummary.doneCount} z ${dailySummary.totalCount} splněno`}
               >
                 <span aria-hidden="true">{dailySummary.allDoneToday ? '✅' : '🔥'}</span>
                 <span>{dailySummary.doneCount}/{dailySummary.totalCount}</span>
@@ -944,12 +948,12 @@ export default function App() {
 
             <section
               className={`mobile-daily-card${dailySummary.allDoneToday ? ' done' : ''}`}
-              aria-label="Dnešní úkoly"
+              aria-label="Denní Hra"
             >
               <div className="mobile-daily-head">
                 <div className="mobile-daily-title">
                   <span aria-hidden="true">{dailySummary.allDoneToday ? '✅' : '🔥'}</span>
-                  <strong>Dnešní úkoly</strong>
+                  <strong>Denní Hra</strong>
                   <span className="mobile-daily-progress">
                     {dailySummary.doneCount}/{dailySummary.totalCount}
                   </span>
@@ -1354,7 +1358,7 @@ export default function App() {
               <li>zvolenou velikost písma (A-/A+),</li>
               <li>statistiky procvičování (Dnes / Celkové),</li>
               <li>seznam chybných odpovědí pro režim Reparát,</li>
-              <li>splněné denní úkoly, sérii a nejlepší rekord.</li>
+              <li>splněnou Denní Hru, sérii a nejlepší rekord.</li>
             </ul>
             <p>
               Data zůstávají uložena přímo ve vašem zařízení, dokud je sami nesmažete.
@@ -1371,8 +1375,8 @@ export default function App() {
             {confirmReset ? (
               <div className="privacy-confirm" role="alert">
                 <p>
-                  Opravdu chceš smazat všechny statistiky, uložené chyby v Reparátu i nastavení
-                  písma? Tuto akci nelze vrátit.
+                  Opravdu chceš smazat všechny statistiky, sérii, rekord a splněné dny Denní Hry,
+                  uložené chyby v Reparátu i nastavení písma? Tuto akci nelze vrátit.
                 </p>
                 <div className="privacy-actions">
                   <button
@@ -1449,73 +1453,9 @@ export default function App() {
               Provozovatel: osobní nekomerční vzdělávací projekt – Školní Portál (2026).
               Samostatný kontaktní e-mail bude doplněn před veřejným spuštěním webu.
             </p>
-            <p className="info-meta">Poslední aktualizace: 27. 12. 2026</p>
+            <p className="info-meta">Poslední aktualizace: 28. 12. 2026</p>
           </div>
         </div>
-      </div>
-
-      {/* Preview dialog for unattached non-Matematika sub-app HTML files */}
-      <div
-        className={`modal-backdrop${unattachedApp ? ' open' : ''}`}
-        id="appPreviewModal"
-        aria-hidden={!unattachedApp}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) setUnattachedApp(null);
-        }}
-      >
-        {unattachedApp && (
-          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="appPreviewHeading">
-            <div className="modal-header">
-              <h3 id="appPreviewHeading">{unattachedApp.title}</h3>
-              <button
-                type="button"
-                className="modal-close"
-                onClick={() => setUnattachedApp(null)}
-                aria-label="Zavřít"
-              >
-                &times;
-              </button>
-            </div>
-
-            <p className="preview-note">
-              Tento soubor podaplikace zatím nebyl přiložen. Pošli prosím jeho HTML/JS a hned ho
-              napojím.
-            </p>
-            <div className="preview-path">{unattachedApp.url}</div>
-
-            {showFanfareBanner && (
-              <div className="fanfare-banner" role="status" aria-live="polite">
-                <div className="fanfare-trophy">🏆</div>
-                <div className="fanfare-text">
-                  <div className="fanfare-title">Bez chyby! Famózní výkon!</div>
-                  <div className="fanfare-sub">
-                    100 % úspěšnost – fanfára dohrála do posledního tónu.
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div className="preview-actions">
-              <button type="button" className="btn btn-primary" onClick={handleTestFanfare}>
-                Přehrát fanfáru
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => handleRecordResult(unattachedApp.id, true)}
-              >
-                +1 správně
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => handleRecordResult(unattachedApp.id, false)}
-              >
-                +1 chyba
-              </button>
-            </div>
-          </div>
-        )}
       </div>
     </>
   );

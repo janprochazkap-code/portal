@@ -36,7 +36,7 @@ export function DailyTasksApp({
           <button type="button" className="brand" onClick={onBack}>
             ← Domů
           </button>
-          <h1 className="app-title">🔥 Denní úkoly</h1>
+          <h1 className="app-title">🔥 Denní Hra</h1>
         </div>
         <div className="header-controls">
           <span className="daily-date-label">{formatTodayCzech(summary.dateKey)}</span>
@@ -76,7 +76,7 @@ export function DailyTasksApp({
           <div className="fanfare-banner daily-done-banner" role="status" aria-live="polite">
             <div className="fanfare-trophy" aria-hidden="true">🏆</div>
             <div className="fanfare-text">
-              <div className="fanfare-title">Dnešní úkoly splněny! (+1 bod)</div>
+              <div className="fanfare-title">Denní Hra splněna! (+1 bod)</div>
               <div className="fanfare-sub">
                 Zítra na tebe bude čekat nová sada 3 úkolů.
               </div>

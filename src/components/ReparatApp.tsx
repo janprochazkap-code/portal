@@ -5,6 +5,7 @@ import {
   playFanfare,
   showConfettiLayer,
 } from '../utils/portalCore';
+import { AnalogClock, normalizeTime } from './math/ClockTimeApp';
 
 interface ReparatAppProps {
   mistakes: PortalMistake[];
@@ -18,6 +19,22 @@ interface ReparatAppProps {
 }
 
 const PAGE_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.3.0',
+    date: '2026-12-28',
+    changes: [
+      'Podpora opravování úloh ze čtení hodin přímo s vykresleným analogovým ciferníkem.',
+    ],
+  },
+  {
+    version: 'v1.2.0',
+    date: '2026-12-28',
+    changes: [
+      'Opraveno vymazání seznamu chyb: fronta oprav se nyní ihned vyprázdní a přepne na stav bez chyb.',
+      'Přidány klávesové zkratky 1–4 pro výběrové otázky.',
+      'Dlouhé věty v možnostech (např. Čárka ve větě) se zobrazují přehledně pod sebou.',
+    ],
+  },
   {
     version: 'v1.1.0',
     date: '2026-12-26',
@@ -87,6 +104,17 @@ export function ReparatApp({
         isCorrect =
           raw.trim().replace(/\s+/g, '').toUpperCase() ===
           current.answer.trim().replace(/\s+/g, '').toUpperCase();
+      } else if (current.compareMode === 'time') {
+        const normUser = normalizeTime(raw);
+        const normAns = normalizeTime(current.answer);
+        if (normUser === null) {
+          setFeedback({
+            ok: false,
+            text: 'Zapiš čas ve tvaru H:MM (např. 3:15 nebo 15:15).',
+          });
+          return;
+        }
+        isCorrect = normUser === normAns;
       } else if (current.compareMode === 'fraction') {
         const normFrac = (s: string) =>
           s
@@ -146,18 +174,31 @@ export function ReparatApp({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (modalOpen || e.key !== 'Enter' || e.repeat) return;
-      if (stage === 'checked') {
-        e.preventDefault();
-        handleNext();
-      } else if (stage === 'answer' && !usesChoices && document.activeElement === inputRef.current) {
-        e.preventDefault();
-        checkAnswer();
+      if (modalOpen) return;
+      if (e.key === 'Enter' && !e.repeat) {
+        if (stage === 'checked') {
+          e.preventDefault();
+          handleNext();
+        } else if (stage === 'answer' && !usesChoices && document.activeElement === inputRef.current) {
+          e.preventDefault();
+          checkAnswer();
+        }
+      } else if (
+        stage === 'answer' &&
+        usesChoices &&
+        current?.options &&
+        ['1', '2', '3', '4'].includes(e.key)
+      ) {
+        const opt = current.options[Number(e.key) - 1];
+        if (opt !== undefined) {
+          e.preventDefault();
+          checkAnswer(opt);
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [modalOpen, stage, usesChoices, handleNext, checkAnswer]);
+  }, [modalOpen, stage, usesChoices, current, handleNext, checkAnswer]);
 
   const restartFromCurrent = () => {
     setQueue(mistakes.slice());
@@ -169,8 +210,26 @@ export function ReparatApp({
     setFeedback(null);
     setShowHint(false);
     setShowFanfareBanner(false);
+    checkedAtRef.current = 0;
     setStage(mistakes.length > 0 ? 'answer' : 'finished');
   };
+
+  const handleClearAll = () => {
+    onClearAll();
+    setQueue([]);
+    setIndex(0);
+    setFixedCount(0);
+    setStillWrongCount(0);
+    setInputValue('');
+    setChosen(null);
+    setFeedback(null);
+    setShowHint(false);
+    setShowFanfareBanner(false);
+    checkedAtRef.current = 0;
+    setStage('finished');
+  };
+
+  const hasLongChoices = Boolean(current?.options?.some((opt) => opt.length > 26));
 
   return (
     <>
@@ -183,7 +242,7 @@ export function ReparatApp({
         </div>
         <div className="header-controls">
           {mistakes.length > 0 && (
-            <button type="button" className="btn btn-secondary" onClick={onClearAll}>
+            <button type="button" className="btn btn-secondary" onClick={handleClearAll}>
               Vymazat seznam chyb
             </button>
           )}
@@ -199,14 +258,23 @@ export function ReparatApp({
                 Chyba {index + 1} / {queue.length}
               </div>
               {current.subtitle && <div className="prompt-subtitle">{current.subtitle}</div>}
-              <div className="task-prompt">{current.prompt}</div>
+              {current.clock ? (
+                <AnalogClock hour={current.clock.hour} minute={current.clock.minute} />
+              ) : (
+                <div className="task-prompt">{current.prompt}</div>
+              )}
 
               {usesChoices && current.options ? (
                 <div
-                  className={`choice-grid${current.options.length === 3 ? ' cols-3' : ''}`}
+                  className={
+                    hasLongChoices
+                      ? 'choice-stack'
+                      : `choice-grid${current.options.length === 3 ? ' cols-3' : ''}`
+                  }
                 >
                   {current.options.map((opt) => {
                     let cls = 'choice-btn';
+                    if (hasLongChoices) cls += ' choice-btn-sentence';
                     if (stage === 'checked') {
                       if (opt === current.answer) cls += ' correct';
                       else if (opt === chosen && opt !== current.answer) cls += ' wrong';
@@ -231,17 +299,24 @@ export function ReparatApp({
                     type="text"
                     className="answer-input"
                     value={inputValue}
-                    onChange={(e) => setInputValue(e.target.value)}
+                    onChange={(e) => {
+                      setInputValue(e.target.value);
+                      if (stage === 'answer' && feedback) setFeedback(null);
+                    }}
                     disabled={stage === 'checked'}
                     placeholder={
                       current.compareMode === 'fraction'
                         ? 'např. 2 1/3 nebo 3/4'
-                        : 'Tvoje odpověď'
+                        : current.compareMode === 'time'
+                          ? 'např. 3:15'
+                          : 'Tvoje odpověď'
                     }
                     aria-label={
                       current.compareMode === 'fraction'
                         ? 'Zlomek v základním tvaru'
-                        : 'Tvoje odpověď'
+                        : current.compareMode === 'time'
+                          ? 'Čas na hodinách'
+                          : 'Tvoje odpověď'
                     }
                     autoComplete="off"
                   />
@@ -274,11 +349,11 @@ export function ReparatApp({
                 <div className="hint-box show">
                   {current.compareMode === 'fraction'
                     ? 'Zapiš výsledek v základním tvaru jako „čitatel/jmenovatel“ nebo smíšené číslo „celé čitatel/jmenovatel“ (např. 2 1/3).'
-                    : current.compareMode === 'text-ci'
-                      ? 'Na velikosti písmen nezáleží. Zkontroluj správné pořadí znaků (např. u římských číslic I, V, X, L, C, D, M).'
-                      : current.subtitle
-                        ? `Úloha ze cvičení ${current.appTitle}: ${current.subtitle}`
-                        : `Úloha ze cvičení ${current.appTitle}. Zkus si vzpomenout na pravidlo z tohoto tématu.`}
+                    : current.compareMode === 'time'
+                      ? 'Malá ručička ukazuje hodinu, velká minuty (každé číslo = 5 minut). Zapiš čas jako H:MM (např. 3:15).'
+                      : current.compareMode === 'text-ci'
+                        ? 'Na velikosti písmen nezáleží. Zkontroluj správné pořadí znaků (např. u římských číslic I, V, X, L, C, D, M).'
+                        : `Úloha ze cvičení ${current.appTitle}. Zkus si vzpomenout na pravidlo z tohoto tématu (správnou odpověď uvidíš po ověření).`}
                 </div>
               )}
 
@@ -289,6 +364,14 @@ export function ReparatApp({
                   aria-live="polite"
                 >
                   {feedback.text}
+                </div>
+              )}
+
+              {usesChoices && current.options && (
+                <div className="kb-tip">
+                  Tip: Můžeš používat i klávesy{' '}
+                  <strong>1–{Math.min(4, Math.max(2, current.options.length))}</strong> pro výběr
+                  odpovědi a <strong>Enter</strong> pro další chybu.
                 </div>
               )}
             </div>
