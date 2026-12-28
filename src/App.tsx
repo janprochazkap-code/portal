@@ -12,6 +12,9 @@ import {
 } from './components/math/mathConfigs';
 import { SessionExerciseApp } from './components/math/SessionExerciseApp';
 import { RegionMatchApp } from './components/prvouka/RegionMatchApp';
+import { SCIENCE_IT_SESSION_CONFIGS } from './components/math/scienceItConfigs';
+import { SubjectQuizApp } from './components/shared/SubjectQuizApp';
+import { SUBJECT_QUIZ_CONFIGS } from './components/shared/subjectQuizConfigs';
 import { DailyTasksApp } from './components/DailyTasksApp';
 import { ReparatApp } from './components/ReparatApp';
 import { StatsPage } from './components/StatsPage';
@@ -61,6 +64,8 @@ const INTEGRATED_APP_IDS = new Set<string>([
   ...Object.keys(CZECH_QUIZ_CONFIGS),
   ...Object.keys(SESSION_MATH_CONFIGS),
   ...Object.keys(ARITHMETIC_DRILL_CONFIGS),
+  ...Object.keys(SUBJECT_QUIZ_CONFIGS),
+  ...Object.keys(SCIENCE_IT_SESSION_CONFIGS),
 ]);
 
 interface GradeRowSegment {
@@ -606,11 +611,26 @@ export default function App() {
       );
     }
 
-    const sessionConfig = SESSION_MATH_CONFIGS[activeAppId];
+    const sessionConfig = SESSION_MATH_CONFIGS[activeAppId] || SCIENCE_IT_SESSION_CONFIGS[activeAppId];
     if (sessionConfig) {
       return (
         <SessionExerciseApp
           config={sessionConfig}
+          modalOpen={modalOpen}
+          onBack={handleAppBack}
+          onResult={handleRecordResult}
+          onMistake={handleRecordMistake}
+          onOpenChangelog={handleOpenChangelog}
+          onOpenPrivacy={handleOpenPrivacy}
+        />
+      );
+    }
+
+    const subjectQuizConfig = SUBJECT_QUIZ_CONFIGS[activeAppId];
+    if (subjectQuizConfig) {
+      return (
+        <SubjectQuizApp
+          config={subjectQuizConfig}
           modalOpen={modalOpen}
           onBack={handleAppBack}
           onResult={handleRecordResult}
@@ -650,38 +670,42 @@ export default function App() {
         <div className="portal-root">
           {/* Desktop header */}
           <header className="portal-desktop-header">
-            <div className="portal-brand-cluster">
-              <button type="button" className="brand portal-brand" onClick={handleResetFilters}>
-                📚 Školní Portál
-              </button>
-              <span className="portal-header-sep" aria-hidden="true">|</span>
-              <button
-                type="button"
-                className={`daily-header-btn${dailySummary.allDoneToday ? ' done' : ''}`}
-                onClick={openDaily}
-              >
-                <span aria-hidden="true">{dailySummary.allDoneToday ? '✅' : '🔥'}</span>
-                <span>Denní Hra</span>
-                <span className="daily-header-count">
-                  {dailySummary.allDoneToday
-                    ? 'Splněno'
-                    : `${dailySummary.doneCount}/${dailySummary.totalCount}`}
-                </span>
-              </button>
+            <div className="portal-desktop-header-top">
+              <div className="portal-brand-cluster">
+                <button type="button" className="brand portal-brand" onClick={handleResetFilters}>
+                  📚 Školní Portál
+                </button>
+                <span className="portal-header-sep" aria-hidden="true">|</span>
+                <button
+                  type="button"
+                  className={`daily-header-btn${dailySummary.allDoneToday ? ' done' : ''}`}
+                  onClick={openDaily}
+                >
+                  <span aria-hidden="true">{dailySummary.allDoneToday ? '✅' : '🔥'}</span>
+                  <span>Denní Hra</span>
+                  <span className="daily-header-count">
+                    {dailySummary.allDoneToday
+                      ? 'Splněno'
+                      : `${dailySummary.doneCount}/${dailySummary.totalCount}`}
+                  </span>
+                </button>
+              </div>
             </div>
 
-            <nav className="desktop-subject-nav" aria-label="Předměty">
-              {SUBJECT_TABS.map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  className={`desktop-nav-link${activeSubject === tab.key ? ' active' : ''}`}
-                  onClick={() => setActiveSubject(tab.key)}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </nav>
+            <div className="portal-desktop-header-nav">
+              <nav className="desktop-subject-nav" aria-label="Předměty">
+                {SUBJECT_TABS.map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    className={`desktop-nav-link${activeSubject === tab.key ? ' active' : ''}`}
+                    onClick={() => setActiveSubject(tab.key)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </nav>
+            </div>
           </header>
 
           {/* Mobile compact sticky header */}
@@ -1270,7 +1294,7 @@ export default function App() {
                       <button
                         key={tab.key}
                         type="button"
-                        className={`mobile-sheet-option${activeSubject === tab.key ? ' active' : ''}`}
+                        className={`mobile-sheet-option${activeSubject === tab.key ? ' active' : ''}${tab.key === 'all' && SUBJECT_TABS.length % 2 === 1 ? ' mobile-sheet-option-wide' : ''}`}
                         onClick={() => setActiveSubject(tab.key)}
                       >
                         {tab.label}
@@ -1284,7 +1308,7 @@ export default function App() {
                   <div className="mobile-sheet-grid">
                     <button
                       type="button"
-                      className={`mobile-sheet-option${gradeFilter === 'all' ? ' active' : ''}`}
+                      className={`mobile-sheet-option${gradeFilter === 'all' ? ' active' : ''}${(ACTIVE_GRADE_GROUPS.length + 1) % 2 === 1 ? ' mobile-sheet-option-wide' : ''}`}
                       onClick={() => setGradeFilter('all')}
                     >
                       Vše ({subjectFilteredApps.length})

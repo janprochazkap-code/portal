@@ -6,6 +6,7 @@ import {
   showConfettiLayer,
 } from '../utils/portalCore';
 import { AnalogClock, normalizeTime } from './math/ClockTimeApp';
+import { FlagIcon } from './shared/FlagIcon';
 
 interface ReparatAppProps {
   mistakes: PortalMistake[];
@@ -260,6 +261,8 @@ export function ReparatApp({
               {current.subtitle && <div className="prompt-subtitle">{current.subtitle}</div>}
               {current.clock ? (
                 <AnalogClock hour={current.clock.hour} minute={current.clock.minute} />
+              ) : current.flagCode ? (
+                <FlagIcon code={current.flagCode} size="sm" />
               ) : (
                 <div className="task-prompt">{current.prompt}</div>
               )}

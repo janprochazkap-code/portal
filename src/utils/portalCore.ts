@@ -16,7 +16,18 @@ export interface PortalAppItem {
   ready: boolean;
 }
 
-export type SubjectKey = 'all' | 'matematika' | 'cestina' | 'anglictina' | 'prvouka';
+export type SubjectKey =
+  | 'all'
+  | 'matematika'
+  | 'cestina'
+  | 'anglictina'
+  | 'prvouka'
+  | 'zemepis'
+  | 'dejepis'
+  | 'fyzika'
+  | 'chemie'
+  | 'prirodopis'
+  | 'informatika';
 
 interface DailyBucket {
   ok: number;
@@ -39,6 +50,7 @@ export interface PortalMistake {
   options?: string[];
   compareMode?: 'number' | 'text-ci' | 'choice' | 'fraction' | 'time';
   clock?: { hour: number; minute: number };
+  flagCode?: string;
   ts: number;
 }
 
@@ -94,6 +106,26 @@ export const STORAGE_KEY = 'skolni_portal_data_v1';
 export const DAILY_TASK_GOAL = 5;
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.7.1',
+    date: '2026-12-28',
+    changes: [
+      'Opraveno překrývání tlačítka Denní Hra se záložkou Vše v horní liště na počítači (přehledné rozdělení na řádek se značkou a řádek se všemi 11 předměty).',
+      'Opraveno zobrazení nápovědy, zpětné vazby, tlačítek a závěrečné fanfáry u všech 19 nových kvízových cvičení.',
+      'Vylepšen responzivní layout na telefonech (úzké hlavičky, škálování vlajek, zalamování dlouhých zadání a vyvážená mřížka ve filtru).',
+      'Fyzikální převod teploty °C ↔ K používá přesnou hodnotu 273,15 a Jednotky dat rozlišují desítkové SI (1 kB = 1 000 B) i binární IEC (1 KiB = 1 024 B).',
+      'Odstraněn nepoužitý náhledový obrázek z projektu.',
+    ],
+  },
+  {
+    version: 'v1.7.0',
+    date: '2026-12-28',
+    changes: [
+      'Přidáno 23 nových procvičovacích her napříč 7 předměty: Angličtina (4), Zeměpis (4 vč. originálních vektorových SVG vlajek), Dějepis (3), Fyzika (3), Chemie (3), Přírodopis (3) a Informatika (3).',
+      'Všechny nové úlohy mají vlastní původní obsah bez cizích obrázků a textů, fungují zcela offline v localStorage (GDPR) a jsou napojeny na Reparát, Statistiky i Denní Hru.',
+      'Rozšířen automatický kontrolní audit o všechna nová data, převody jednotek, vzorečky i číselné soustavy.',
+    ],
+  },
   {
     version: 'v1.6.7',
     date: '2026-12-28',
@@ -442,6 +474,36 @@ export const APPS: PortalAppItem[] = [
   { id: 'cz_carka', subject: 'cestina', grade: '7', title: '✏️ Čárka ve větě', desc: 'Čárky v souvětí a oslovení.', url: 'apps/cestina/carka.html', ready: true },
   { id: 'prv_map', subject: 'prvouka', grade: '4', title: '🗺️ Kraje ČR', desc: 'Kraje a krajská města.', url: 'apps/prvouka/kraje.html', ready: true },
   { id: 'prv_districts', subject: 'prvouka', grade: 'ostatni', title: '🏙️ Okresní města', desc: 'Okresy a okresní města.', url: 'apps/prvouka/okresy.html', ready: true },
+  // Angličtina
+  { id: 'en_slovicka', subject: 'anglictina', grade: '5', title: '🗣️ Slovíčka podle témat', desc: 'Barvy, rodina, jídlo a cestování.', url: 'apps/anglictina/slovicka.html', ready: true },
+  { id: 'en_predlozky', subject: 'anglictina', grade: '6', title: '📍 Předložky in / on / at', desc: 'Časové i místní předložky ve větách.', url: 'apps/anglictina/predlozky.html', ready: true },
+  { id: 'en_casy', subject: 'anglictina', grade: '7', title: '⏳ Anglické časy', desc: 'Present Simple, Continuous a Past.', url: 'apps/anglictina/casy.html', ready: true },
+  { id: 'en_nepravidelna', subject: 'anglictina', grade: '8', title: '📝 Nepravidelná slovesa', desc: 'Tvary minulého času a příčestí.', url: 'apps/anglictina/nepravidelna.html', ready: true },
+  // Zeměpis
+  { id: 'geo_vlajky', subject: 'zemepis', grade: '5', title: '🏳️ Vlajky států', desc: 'Poznávání vlajek Evropy a světa.', url: 'apps/zemepis/vlajky.html', ready: true },
+  { id: 'geo_hlavni_mesta', subject: 'zemepis', grade: '6', title: '🌍 Hlavní města', desc: 'Státy Evropy i světa a jejich metropole.', url: 'apps/zemepis/hlavni-mesta.html', ready: true },
+  { id: 'geo_priroda', subject: 'zemepis', grade: '6', title: '⛰️ Řeky a pohoří', desc: 'Vodstvo a hory ČR i Evropy.', url: 'apps/zemepis/priroda.html', ready: true },
+  { id: 'geo_pasma', subject: 'zemepis', grade: '7', title: '🌐 Časová pásma a strany', desc: 'Časové posuny a světové strany.', url: 'apps/zemepis/pasma.html', ready: true },
+  // Dějepis
+  { id: 'his_letopocty', subject: 'dejepis', grade: '7', title: '🕰️ Letopočty a osa', desc: 'Klíčové roky a pořadí událostí.', url: 'apps/dejepis/letopocty.html', ready: true },
+  { id: 'his_ceske', subject: 'dejepis', grade: '8', title: '🏰 České dějiny', desc: 'Od Přemyslovců po vznik ČSR.', url: 'apps/dejepis/ceske.html', ready: true },
+  { id: 'his_svetove', subject: 'dejepis', grade: '9', title: '📜 Světové dějiny', desc: 'Starověk, objevy i moderní dějiny.', url: 'apps/dejepis/svetove.html', ready: true },
+  // Fyzika
+  { id: 'fyz_jednotky', subject: 'fyzika', grade: '6', title: '📐 Veličina a jednotka', desc: 'Fyzikální veličiny a jednotky SI.', url: 'apps/fyzika/jednotky.html', ready: true },
+  { id: 'fyz_prevody', subject: 'fyzika', grade: '7', title: '🔄 Fyzikální převody', desc: 'm/s ↔ km/h, W ↔ kW, °C ↔ K.', url: 'apps/fyzika/prevody.html', ready: true },
+  { id: 'fyz_vzorce', subject: 'fyzika', grade: '8', title: '⚡ Vzorečky a výpočty', desc: 'Rychlost, hustota a Ohmův zákon.', url: 'apps/fyzika/vzorce.html', ready: true },
+  // Chemie
+  { id: 'che_prvky', subject: 'chemie', grade: '8', title: '⚛️ Chemické prvky', desc: 'Značky a názvy prvků PSP.', url: 'apps/chemie/prvky.html', ready: true },
+  { id: 'che_ph', subject: 'chemie', grade: '8', title: '🧪 Bezpečnost a pH', desc: 'Kyselost, zásaditost a piktogramy.', url: 'apps/chemie/ph.html', ready: true },
+  { id: 'che_nazvoslovi', subject: 'chemie', grade: '9', title: '🧬 Chemické názvosloví', desc: 'Oxidy, kyseliny a jednoduché soli.', url: 'apps/chemie/nazvoslovi.html', ready: true },
+  // Přírodopis
+  { id: 'bio_poznavacka', subject: 'prirodopis', grade: '6', title: '🌿 Poznávačka přírody', desc: 'Stromy, ptáci, savci a rostliny ČR.', url: 'apps/prirodopis/poznavacka.html', ready: true },
+  { id: 'bio_retezec', subject: 'prirodopis', grade: '6', title: '🦊 Potravní řetězec', desc: 'Producenti, konzumenti a vztahy.', url: 'apps/prirodopis/retezec.html', ready: true },
+  { id: 'bio_telo', subject: 'prirodopis', grade: '8', title: '🫀 Lidské tělo', desc: 'Soustavy a funkce orgánů.', url: 'apps/prirodopis/telo.html', ready: true },
+  // Informatika
+  { id: 'inf_bezpecnost', subject: 'informatika', grade: '6', title: '🛡️ Bezpečnost na internetu', desc: 'Phishing, hesla a ochrana soukromí.', url: 'apps/informatika/bezpecnost.html', ready: true },
+  { id: 'inf_jednotky', subject: 'informatika', grade: '7', title: '💾 Jednotky dat', desc: 'Převody b, B, kB, MB a GB (SI).', url: 'apps/informatika/jednotky.html', ready: true },
+  { id: 'inf_soustavy', subject: 'informatika', grade: '9', title: '💻 Číselné soustavy', desc: 'Převody mezi 2, 10 a 16 soustavou.', url: 'apps/informatika/soustavy.html', ready: true },
 ];
 
 export const SUBJECT_TABS: { key: SubjectKey; label: string }[] = [
@@ -450,6 +512,12 @@ export const SUBJECT_TABS: { key: SubjectKey; label: string }[] = [
   { key: 'cestina', label: 'Český jazyk' },
   { key: 'anglictina', label: 'Angličtina' },
   { key: 'prvouka', label: 'Prvouka' },
+  { key: 'zemepis', label: 'Zeměpis' },
+  { key: 'dejepis', label: 'Dějepis' },
+  { key: 'fyzika', label: 'Fyzika' },
+  { key: 'chemie', label: 'Chemie' },
+  { key: 'prirodopis', label: 'Přírodopis' },
+  { key: 'informatika', label: 'Informatika' },
 ];
 
 export const TITLES: Record<SubjectKey, string> = {
@@ -458,6 +526,12 @@ export const TITLES: Record<SubjectKey, string> = {
   cestina: 'Český jazyk',
   anglictina: 'Angličtina',
   prvouka: 'Prvouka',
+  zemepis: 'Zeměpis',
+  dejepis: 'Dějepis',
+  fyzika: 'Fyzika',
+  chemie: 'Chemie',
+  prirodopis: 'Přírodopis',
+  informatika: 'Informatika',
 };
 
 export const GRADE_SHORT_LABELS: Record<GradeKey, string> = {
@@ -516,7 +590,6 @@ export const getDailyTasksForDate = (dateKey: string = getTodayKey()): PortalApp
   const ready = APPS.filter((a) => a.ready);
   const mathPool = ready.filter((a) => a.subject === 'matematika');
   const czPool = ready.filter((a) => a.subject === 'cestina');
-  const prvPool = ready.filter((a) => a.subject === 'prvouka');
 
   const seed = hashString(`skolni-portal-daily:${dateKey}`);
   const picked: PortalAppItem[] = [];
@@ -536,7 +609,8 @@ export const getDailyTasksForDate = (dateKey: string = getTodayKey()): PortalApp
     }
   }
 
-  const extraPool = [...prvPool, ...mathPool.filter((a) => !usedIds.has(a.id))];
+  const otherPool = ready.filter((a) => a.subject !== 'matematika' && a.subject !== 'cestina');
+  const extraPool = [...otherPool, ...mathPool.filter((a) => !usedIds.has(a.id))];
   const fallbackPool = extraPool.length > 0 ? extraPool : ready.filter((a) => !usedIds.has(a.id));
   if (fallbackPool.length > 0) {
     const third = fallbackPool[(seed >>> 8) % fallbackPool.length];
@@ -651,7 +725,19 @@ export const formatDaysCs = (n: number): string => {
   return 'dní';
 };
 
-const VALID_SUBJECT_KEYS = new Set<SubjectKey>(['all', 'matematika', 'cestina', 'anglictina', 'prvouka']);
+const VALID_SUBJECT_KEYS = new Set<SubjectKey>([
+  'all',
+  'matematika',
+  'cestina',
+  'anglictina',
+  'prvouka',
+  'zemepis',
+  'dejepis',
+  'fyzika',
+  'chemie',
+  'prirodopis',
+  'informatika',
+]);
 const VALID_GRADE_KEYS = new Set<'all' | GradeKey>(['all', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'ostatni']);
 
 const sanitizeAppPrefs = (raw: unknown): Record<string, AppPreference> => {

@@ -91,7 +91,14 @@ const SUBJECT_FILTER_TABS: { key: SubjectKey; label: string }[] = [
   { key: 'all', label: 'Vše' },
   { key: 'matematika', label: 'Matematika' },
   { key: 'cestina', label: 'Český jazyk' },
+  { key: 'anglictina', label: 'Angličtina' },
   { key: 'prvouka', label: 'Prvouka' },
+  { key: 'zemepis', label: 'Zeměpis' },
+  { key: 'dejepis', label: 'Dějepis' },
+  { key: 'fyzika', label: 'Fyzika' },
+  { key: 'chemie', label: 'Chemie' },
+  { key: 'prirodopis', label: 'Přírodopis' },
+  { key: 'informatika', label: 'Informatika' },
 ];
 
 export function StatsPage({
