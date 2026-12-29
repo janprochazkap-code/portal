@@ -135,6 +135,13 @@ export const DAILY_TASK_GOAL = 5;
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v1.8.1',
+    date: '2026-12-29',
+    changes: [
+      'Opraveno přepínání her uvnitř už splněné Denní Hry při změně ročníku (např. na mobilu): pokud byl den dokončen ještě před zavedením uzamčení sady, nyní se původní hry správně uloží a při přepnutí ročníku se už nevymění.',
+    ],
+  },
+  {
     version: 'v1.8.0',
     date: '2026-12-29',
     changes: [
@@ -779,6 +786,78 @@ const emptyDailyRecord = (): DailyChallengeRecord => ({
   bestStreak: 0,
 });
 
+const inferCompletedSnapshot = (
+  userStats: Record<string, AppStats>,
+  dateKey: string,
+  preferredGrade: 'all' | GradeKey
+): DailyCompletedSnapshot | null => {
+  const isAppDone = (id: string) => {
+    const b = userStats[id]?.daily?.[dateKey];
+    return Boolean(b && b.ok + b.err >= DAILY_TASK_GOAL);
+  };
+
+  const gradeCandidates: ('all' | GradeKey)[] = [
+    preferredGrade,
+    ...(['all', ...ACTIVE_GRADE_GROUPS.map((g) => g.key)] as ('all' | GradeKey)[]).filter(
+      (g) => g !== preferredGrade
+    ),
+  ];
+  for (const g of gradeCandidates) {
+    const apps = getDailyTasksForDate(dateKey, g);
+    if (apps.length > 0 && apps.every((a) => isAppDone(a.id))) {
+      return { gradeFilter: g, taskIds: apps.map((a) => a.id) };
+    }
+  }
+
+  const completedApps = APPS.filter((a) => isAppDone(a.id));
+  if (completedApps.length > 0) {
+    const preferredDone =
+      preferredGrade !== 'all'
+        ? completedApps.filter((a) => a.grade === preferredGrade)
+        : [];
+    const chosen = preferredDone.length > 0 ? preferredDone : completedApps;
+    const uniqueGrades = new Set(chosen.map((a) => a.grade));
+    const inferredGrade: 'all' | GradeKey =
+      uniqueGrades.size === 1 ? chosen[0].grade : 'all';
+    return {
+      gradeFilter: inferredGrade,
+      taskIds: chosen.slice(0, 3).map((a) => a.id),
+    };
+  }
+
+  return null;
+};
+
+const ensureLockedSnapshotForToday = (
+  state: PortalStorageState,
+  today: string = getTodayKey()
+): boolean => {
+  const dc = state.dailyChallenge;
+  if (!dc || !(dc.completedDays || []).includes(today)) return false;
+  if (dc.completedByDay?.[today]?.taskIds?.length) return false;
+
+  const userStats = state.stats[state.profile || 'Žák'] || {};
+  const preferredGrade: 'all' | GradeKey = state.gradeFilter || 'all';
+  const inferred =
+    inferCompletedSnapshot(userStats, today, preferredGrade) || {
+      gradeFilter: preferredGrade,
+      taskIds: getDailyTasksForDate(today, preferredGrade).map((a) => a.id),
+    };
+  if (inferred.taskIds.length === 0) return false;
+
+  const cutoff = shiftDateKey(today, -14);
+  const completedByDay: Record<string, DailyCompletedSnapshot> = {};
+  Object.entries(dc.completedByDay || {}).forEach(([k, v]) => {
+    if (k >= cutoff) completedByDay[k] = v;
+  });
+  completedByDay[today] = inferred;
+  state.dailyChallenge = {
+    ...dc,
+    completedByDay,
+  };
+  return true;
+};
+
 export const getDailyChallengeSummary = (
   state: PortalStorageState,
   dateKey: string = getTodayKey(),
@@ -792,14 +871,22 @@ export const getDailyChallengeSummary = (
 
   let effectiveGrade: 'all' | GradeKey = gradeFilterOverride ?? state.gradeFilter ?? 'all';
   let dailyApps: PortalAppItem[];
-  if (isLockedCompleted && snapshot) {
-    const lockedApps = snapshot.taskIds
-      .map((id) => APPS.find((a) => a.id === id))
-      .filter((a): a is PortalAppItem => Boolean(a));
-    if (lockedApps.length > 0) {
-      effectiveGrade = snapshot.gradeFilter;
-      dailyApps = lockedApps;
+  if (isLockedCompleted) {
+    const effectiveSnapshot =
+      snapshot ?? inferCompletedSnapshot(userStats, dateKey, state.gradeFilter || 'all');
+    if (effectiveSnapshot) {
+      const lockedApps = effectiveSnapshot.taskIds
+        .map((id) => APPS.find((a) => a.id === id))
+        .filter((a): a is PortalAppItem => Boolean(a));
+      if (lockedApps.length > 0) {
+        effectiveGrade = effectiveSnapshot.gradeFilter;
+        dailyApps = lockedApps;
+      } else {
+        effectiveGrade = state.gradeFilter || 'all';
+        dailyApps = getDailyTasksForDate(dateKey, effectiveGrade);
+      }
     } else {
+      effectiveGrade = state.gradeFilter || 'all';
       dailyApps = getDailyTasksForDate(dateKey, effectiveGrade);
     }
   } else {
@@ -958,7 +1045,7 @@ export const loadPortalState = (): PortalStorageState => {
           ? parsed.theme
           : 'system';
 
-      return {
+      const loaded: PortalStorageState = {
         scale: typeof parsed.scale === 'number' ? parsed.scale : 100,
         profile: typeof parsed.profile === 'string' ? parsed.profile : 'Žák',
         activeSubject,
@@ -970,6 +1057,10 @@ export const loadPortalState = (): PortalStorageState => {
         mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : [],
         dailyChallenge,
       };
+      if (ensureLockedSnapshotForToday(loaded)) {
+        savePortalState(loaded);
+      }
+      return loaded;
     }
   } catch {
     // ignore storage errors
@@ -1047,6 +1138,8 @@ export const recordPortalResult = (appId: string, isCorrect: boolean) => {
       bestStreak: best,
       completedByDay,
     };
+  } else if (alreadyCompletedToday) {
+    ensureLockedSnapshotForToday(state, today);
   }
 
   savePortalState(state);
@@ -1123,12 +1216,14 @@ export const savePortalPrefs = (patch: {
   theme?: ThemeMode;
 }): PortalStorageState => {
   const state = loadPortalState();
+  if (patch.gradeFilter && VALID_GRADE_KEYS.has(patch.gradeFilter)) {
+    // Lock today's completed tasks before updating gradeFilter if snapshot is missing
+    ensureLockedSnapshotForToday(state);
+    state.gradeFilter = patch.gradeFilter;
+  }
   if (typeof patch.scale === 'number') state.scale = clampScale(patch.scale);
   if (patch.activeSubject && VALID_SUBJECT_KEYS.has(patch.activeSubject)) {
     state.activeSubject = patch.activeSubject;
-  }
-  if (patch.gradeFilter && VALID_GRADE_KEYS.has(patch.gradeFilter)) {
-    state.gradeFilter = patch.gradeFilter;
   }
   if (typeof patch.soundMuted === 'boolean') state.soundMuted = patch.soundMuted;
   if (patch.theme === 'light' || patch.theme === 'dark' || patch.theme === 'system') {
