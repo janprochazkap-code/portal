@@ -300,6 +300,15 @@ export default function App() {
     });
   };
 
+  const resetScale = () => {
+    setSettingsResetDone(false);
+    setPortalState((prev) => {
+      const next = { ...prev, scale: 100 };
+      savePortalState(next);
+      return next;
+    });
+  };
+
   const handleRecordResult = useCallback((appId: string, isCorrect: boolean) => {
     const next = recordPortalResult(appId, isCorrect);
     setPortalState({ ...next });
@@ -776,7 +785,15 @@ export default function App() {
                   <button type="button" onClick={() => changeScale(-5)} aria-label="Zmenšit písmo">
                     A-
                   </button>
-                  <span>{portalState.scale} %</span>
+                  <button
+                    type="button"
+                    className="scale-reset-btn"
+                    onClick={resetScale}
+                    title="Obnovit velikost písma na 100 %"
+                    aria-label={`Velikost písma ${portalState.scale} %, kliknutím obnovíš na 100 %`}
+                  >
+                    {portalState.scale} %
+                  </button>
                   <button type="button" onClick={() => changeScale(5)} aria-label="Zvětšit písmo">
                     A+
                   </button>
@@ -1335,7 +1352,15 @@ export default function App() {
                     <button type="button" onClick={() => changeScale(-5)}>
                       A- Menší
                     </button>
-                    <span>{portalState.scale} %</span>
+                    <button
+                      type="button"
+                      className="scale-reset-btn"
+                      onClick={resetScale}
+                      title="Obnovit velikost písma na 100 %"
+                      aria-label={`Velikost písma ${portalState.scale} %, kliknutím obnovíš na 100 %`}
+                    >
+                      {portalState.scale} %
+                    </button>
                     <button type="button" onClick={() => changeScale(5)}>
                       A+ Větší
                     </button>

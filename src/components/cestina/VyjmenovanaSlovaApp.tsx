@@ -40,6 +40,14 @@ const LENGTHS = [5, 10, 15];
 
 const PAGE_CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v1.11.1',
+    date: '2026-12-29',
+    changes: [
+      'Opraveno bíč → bič, zímoviště → zimoviště, lipový (krátké i) a infinitiv třpytit se.',
+      'Nahrazeny chybné tvary polyknout → polykat, ližička → limonáda, brzyký → získat, ozývěna → vyzývavý a opravena věta u slova rozbít.',
+    ],
+  },
+  {
     version: 'v1.11.0',
     date: '2026-12-26',
     changes: [

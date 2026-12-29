@@ -31,7 +31,7 @@ export const CZECH_SPELLING_WORDS: SpellingWord[] = [
   { category: 'me_mne', before: 'skro', after: '', ans: 'mně', choices: ['mě', 'mně'], sentence: 'Choval se tiše a skro_.', hint: 'Od přídavného jména „skromný“ (s „n“) → píšeme „mně“.' },
   { category: 'me_mne', before: 'do', after: 'nka', ans: 'mně', choices: ['mě', 'mně'], sentence: 'Byla to jen mylná do_nka.', hint: 'Od „domnívat se“ → píšeme „mně“.' },
   { category: 'me_mne', before: 'po', after: 'nka', ans: 'mně', choices: ['mě', 'mně'], sentence: 'U potoka kvete modrá po_nka.', hint: 'Podle slova „pomněnka / vzpomenout“ (s „n“) → „mně“.' },
-  { category: 'me_mne', before: 'zapo', after: 'l', ans: 'mně', choices: ['mě', 'mně'], sentence: 'Zase si doma zapo_l svačinu.', hint: 'Od „zapomenout“ (obsahuje „n“) → píšeme „mně“.' },
+  { category: 'me_mne', before: 'zapo', after: 'l', ans: 'mně', choices: ['mě', 'mně'], sentence: 'Zase jsi doma zapo_l svačinu.', hint: 'Od „zapomenout“ (obsahuje „n“) → píšeme „mně“.' },
   { category: 'me_mne', before: 'ke ', after: '', ans: 'mně', choices: ['mě', 'mně'], sentence: 'Pojď prosím ke _.', hint: '3. pád (ke komu, k tobě → ke mně).' },
   { category: 'me_mne', before: 'beze ', after: '', ans: 'mě', choices: ['mě', 'mně'], sentence: 'Odešli na hřiště beze _.', hint: '2. pád (bez koho, bez tebe → beze mě).' },
   { category: 'me_mne', before: 'pro ', after: '', ans: 'mě', choices: ['mě', 'mně'], sentence: 'Ten dárek je pro _.', hint: '4. pád (pro koho, pro tebe → pro mě).' },
@@ -53,7 +53,7 @@ export const CZECH_SPELLING_WORDS: SpellingWord[] = [
   { category: 's_z', before: '', after: 'bírat', ans: 's', choices: ['s', 'z'], sentence: 'Na podzim chodíme _bírat houby.', hint: 'Dávat dohromady → předpona „s-“.' },
   { category: 's_z', before: '', after: 'hasnout', ans: 'z', choices: ['s', 'z'], sentence: 'Nezapomeň v pokoji _hasnout světlo.', hint: 'Změna stavu (přestat svítit) → předpona „z-“.' },
   { category: 's_z', before: '', after: 'hustit', ans: 'z', choices: ['s', 'z'], sentence: 'Kuchař musí omáčku _hustit.', hint: 'Změna stavu (stát se hustším) → předpona „z-“.' },
-  { category: 's_z', before: '', after: 'tvořit', ans: 's', choices: ['s', 'z'], sentence: 'Děti dokážou _tvořit krásné obrázky.', hint: 'Ustálené slovo „stvořit“ → „s-“.' },
+  { category: 's_z', before: '', after: 'tvořit', ans: 's', choices: ['s', 'z'], sentence: 'V pohádce čaroděj dokázal _tvořit celý nový svět.', hint: 'Ustálené slovo „stvořit“ → „s-“.' },
   { category: 's_z', before: '', after: 'běhnout', ans: 's', choices: ['s', 'z'], sentence: 'Rychle _běhl ze schodů dolů.', hint: 'Pohyb shora dolů → předpona „s-“.' },
   { category: 's_z', before: '', after: 'hořet', ans: 's', choices: ['s', 'z'], sentence: 'Papír rychle _hořel.', hint: 'Ustálené slovo „shořet“ → předpona „s-“.' },
   { category: 's_z', before: '', after: 'pívat', ans: 'z', choices: ['s', 'z'], sentence: 'Rádi chodíme _pívat do sboru.', hint: 'Ustálené slovo „zpívat“ → „z-“.' },
@@ -63,7 +63,7 @@ export const CZECH_SPELLING_WORDS: SpellingWord[] = [
   { category: 's_z', before: '', after: 'mlékem', ans: 's', choices: ['s', 'z'], sentence: 'Dám si kávu _ mlékem.', hint: 'Předložka se 7. pádem (s čím) → „s“.' },
   { category: 's_z', before: '', after: 'krabice', ans: 'z', choices: ['s', 'z'], sentence: 'Vyndal hračku _ krabice.', hint: 'Předložka se 2. pádem (z čeho) → „z“.' },
   { category: 's_z', before: '', after: 'maminkou', ans: 's', choices: ['s', 'z'], sentence: 'Byl jsem nakupovat _ maminkou.', hint: 'Předložka se 7. pádem (s kým) → „s“.' },
-  { category: 's_z', before: '', after: 'kopce', ans: 'z', choices: ['s', 'z'], sentence: 'Rozjeli jsme se na kole _ kopce.', hint: 'Ustálený 2. pád (směr dolů z vyvýšeniny) → „z“.' },
+  { category: 's_z', before: '', after: 'kopce', ans: 'z', choices: ['s', 'z'], sentence: 'Rozjeli jsme se na kole _ kopce.', hint: '2. pád (směr dolů z vyvýšeniny → přednostně „z“).' },
 
   // === TVRDÉ / MĚKKÉ I/Y (24 ověřených položek) ===
   { category: 'iy', before: 'h', after: 'bat se', ans: 'ý', choices: ['i', 'y', 'í', 'ý'], sentence: 'Všechno se začíná h_bat.', hint: 'Po tvrdé souhlásce „h“ píšeme „y/ý“.' },
@@ -88,6 +88,6 @@ export const CZECH_SPELLING_WORDS: SpellingWord[] = [
   { category: 'iy', before: 'r', after: 'tíř', ans: 'y', choices: ['i', 'y', 'í', 'ý'], sentence: 'V pohádce bojoval statečný r_tíř.', hint: 'Po tvrdé souhlásce „r“ píšeme „y“.' },
   { category: 'iy', before: 'ž', after: 'vot', ans: 'i', choices: ['i', 'y', 'í', 'ý'], sentence: 'V lese je pestrý ž_vot.', hint: 'Po měkké souhlásce „ž“ píšeme „i/í“.' },
   { category: 'iy', before: 'č', after: 'slo', ans: 'í', choices: ['i', 'y', 'í', 'ý'], sentence: 'Napiš do sešitu správné č_slo.', hint: 'Po měkké souhlásce „č“ píšeme „i/í“.' },
-  { category: 'iy', before: 'š', after: 'roko', ans: 'i', choices: ['i', 'y', 'í', 'ý'], sentence: 'Cesta vedla š_rokým údolím.', hint: 'Po měkké souhlásce „š“ píšeme „i/í“.' },
+  { category: 'iy', before: 'š', after: 'roko', ans: 'i', choices: ['i', 'y', 'í', 'ý'], sentence: 'Rozhledna je vidět š_roko daleko.', hint: 'Po měkké souhlásce „š“ píšeme „i/í“.' },
   { category: 'iy', before: 'ř', after: 'zek', ans: 'í', choices: ['i', 'y', 'í', 'ý'], sentence: 'K obědu jsme měli kuřecí ř_zek.', hint: 'Po měkké souhlásce „ř“ píšeme „i/í“.' },
 ];

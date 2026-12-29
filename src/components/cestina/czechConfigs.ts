@@ -203,6 +203,14 @@ export const CZECH_QUIZ_CONFIGS: Record<string, CzechQuizConfig> = {
     perfectMsg: 'Výborně! Velká písmena i zdvojené souhlásky máš bez chyby.',
     changelog: [
       {
+        version: 'v1.0.2',
+        date: '2026-12-29',
+        changes: [
+          'Opravena zdvojená předpona nej- u položek nejjasnější, nejjemnější a největší (dříve vznikalo nejjjasnější, nejjjemnější, nejjvětší).',
+          'Upravena věta u položky Karlův most („Z řeky jsme viděli Karlův _ost.“).',
+        ],
+      },
+      {
         version: 'v1.0.1',
         date: '2026-12-28',
         changes: [

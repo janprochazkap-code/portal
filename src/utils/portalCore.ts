@@ -107,6 +107,17 @@ export const DAILY_TASK_GOAL = 5;
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v1.7.2',
+    date: '2026-12-29',
+    changes: [
+      'Kliknutím na procenta zvětšení písma (např. 110 %) se zobrazení na počítači i na mobilu rovnou vrátí zpět na 100 %.',
+      'Vyjmenovaná slova: opraveno bíč → bič, zímoviště → zimoviště, lipový (i), třpytit se, neexistující tvary (polyknout → polykat, ližička → limonáda, brzyký → získat, ozývěna → vyzývavý) a věta u rozbít.',
+      'Velká a zdvojená písmena: opravena zdvojená předpona nej- u položek nejjasnější, nejjemnější a největší (dříve vznikalo nejjj-/nejj-) a formulace u Karlova mostu.',
+      'Pravopisný trenažér: opravena věta u zapomněl (Zase jsi doma…), stvořit, široko a upřesněna nápověda u z kopce.',
+      'Rozšířen automatický audit o kontrolu shody nápovědy a odpovědi ve Vyjmenovaných slovech i kontrolu zdvojených písmen u předpony nej-.',
+    ],
+  },
+  {
     version: 'v1.7.1',
     date: '2026-12-28',
     changes: [

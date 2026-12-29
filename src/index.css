@@ -95,13 +95,16 @@ body {
   background: var(--border);
 }
 
-.scale-control span {
+.scale-control span,
+.scale-control .scale-reset-btn {
   font-size: 0.8rem;
   font-weight: 600;
-  padding: 0 0.5rem;
-  min-width: 3.4rem;
+  padding: 0.35rem 0.5rem;
+  min-width: 3.6rem;
   text-align: center;
   font-variant-numeric: tabular-nums;
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
 }
 
 .subject-nav {
@@ -2146,7 +2149,9 @@ body {
   min-height: 44px;
 }
 
-.mobile-sheet-scale span {
+.mobile-sheet-scale span,
+.mobile-sheet-scale .scale-reset-btn {
+  flex: 0 0 auto;
   min-width: 4.5rem;
 }
 
@@ -2402,6 +2407,11 @@ body {
   .sidebar-scale button {
     flex: 1;
     padding: 0.4rem 0.5rem;
+  }
+
+  .sidebar-scale .scale-reset-btn {
+    flex: 0 0 auto;
+    min-width: 3.7rem;
   }
 
   .portal-desktop-main {

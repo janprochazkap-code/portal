@@ -44,8 +44,23 @@ for (const w of vwWords) {
   const key = full.toLowerCase();
   assert(!vwFullSet.has(key), `Duplicate full word in vyjmenovanaWords: ${full}`);
   vwFullSet.add(key);
+  const notMatch = w.hint.match(/Není vyjmenované slovo:\s*„([^“]+)“/);
+  if (notMatch && !w.hint.includes('(od ')) {
+    assert(
+      notMatch[1].toLowerCase() === full.toLowerCase(),
+      `Hint word "${notMatch[1]}" != full word "${full}" in vyjmenovanaWords`
+    );
+  }
 }
 console.log(`OK: vyjmenovanaWords.ts (${vwWords.length} položek)`);
+
+// 1b. Audit triple letters & doubled nej- in czechExercisesData.ts
+const exText = read('src/data/czechExercisesData.ts');
+for (const m of exText.matchAll(/before:\s*'([^']*)',\s*after:\s*'([^']*)',[^}]*?ans:\s*'([^']+)'/g)) {
+  const full = `${m[1]}${m[3]}${m[2]}`;
+  assert(!/(.)\1\1/i.test(full), `Triple letter in czechExercisesData.ts: ${m[1]}[${m[3]}]${m[2]} => ${full}`);
+  assert(!(m[1] === 'nej' && m[3].startsWith('j')), `Doubled 'j' after prefix 'nej' in czechExercisesData.ts: ${full}`);
+}
 
 // 2. Audit Pravopisný trenažér
 const spText = read('src/data/czechSpellingWords.ts');

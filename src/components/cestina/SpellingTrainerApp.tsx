@@ -46,6 +46,13 @@ const LENGTHS = [5, 10, 15];
 
 const PAGE_CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v1.1.1',
+    date: '2026-12-29',
+    changes: [
+      'Opravena věta u slova zapomněl (Zase jsi doma…), přirozenější použití u stvořit, sladěná věta u široko a upřesněna nápověda u z kopce.',
+    ],
+  },
+  {
     version: 'v1.1.0',
     date: '2026-12-26',
     changes: [
