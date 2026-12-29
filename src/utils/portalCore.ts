@@ -107,6 +107,15 @@ export const DAILY_TASK_GOAL = 5;
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v1.7.3',
+    date: '2026-12-29',
+    changes: [
+      'Aktualizovány popisy v index.html (description, og:description, og:image:alt) pro všech 10 předmětů a 46 cvičení.',
+      'Nasazení na GitHub Pages nyní automaticky doplňuje plnou https:// adresu pro og:image a twitter:image podle skutečné URL webu (actions/configure-pages).',
+      'Ve vite.config.ts nahrazeno __dirname za import.meta.dirname a přidáno rozdělení buildu na menší balíčky (codeSplitting) – build je bez varování.',
+    ],
+  },
+  {
     version: 'v1.7.2',
     date: '2026-12-29',
     changes: [

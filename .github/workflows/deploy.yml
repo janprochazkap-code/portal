@@ -35,8 +35,26 @@ jobs:
       - name: Type check
         run: npm run lint
 
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
       - name: Build static site
         run: npm run build
+
+      - name: Set absolute OG image URL for GitHub Pages
+        env:
+          PAGE_BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const base = (process.env.PAGE_BASE_URL || "").replace(/\/+$/, "");
+            if (!base) process.exit(0);
+            let html = fs.readFileSync("dist/index.html", "utf8");
+            html = html.replaceAll("./og-image.jpg", base + "/og-image.jpg");
+            fs.writeFileSync("dist/index.html", html);
+            console.log("OG image URL set to:", base + "/og-image.jpg");
+          '
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

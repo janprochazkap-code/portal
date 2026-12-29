@@ -20,8 +20,8 @@ export default defineConfig(({command}) => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(import.meta.dirname, 'dist');
+          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -37,7 +37,33 @@ export default defineConfig(({command}) => {
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
+      },
+    },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'vendor-react',
+                test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              },
+              {
+                name: 'data-czech',
+                test: /[\\/]src[\\/]data[\\/](vyjmenovanaWords|czechSpellingWords|czechExercisesData)\.ts$/,
+              },
+              {
+                name: 'data-subjects',
+                test: /[\\/]src[\\/]data[\\/](englishData|geoData|geoHistoryData|scienceItData)\.ts$/,
+              },
+              {
+                name: 'exercises-math',
+                test: /[\\/]src[\\/]components[\\/]math[\\/]/,
+              },
+            ],
+          },
+        },
       },
     },
     server: {
