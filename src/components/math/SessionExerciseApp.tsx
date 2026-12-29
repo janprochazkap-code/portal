@@ -11,6 +11,7 @@ import { GeneratedSessionItem, SessionExerciseConfig } from './mathConfigs';
 interface SessionExerciseAppProps {
   config: SessionExerciseConfig;
   modalOpen: boolean;
+  gradeLabel?: string;
   onBack: () => void;
   onResult: (appId: string, isCorrect: boolean) => void;
   onMistake?: (entry: {
@@ -38,6 +39,7 @@ const normalizeNum = (str: string) =>
 export function SessionExerciseApp({
   config,
   modalOpen,
+  gradeLabel,
   onBack,
   onResult,
   onMistake,
@@ -226,7 +228,15 @@ export function SessionExerciseApp({
           <button type="button" className="brand" onClick={onBack}>
             ← Domů
           </button>
-          <h1 className="app-title">{config.title}</h1>
+          <h1 className="app-title">
+            {config.title}
+            {gradeLabel ? (
+              <>
+                {' '}
+                <span className="game-grade-paren">({gradeLabel})</span>
+              </>
+            ) : null}
+          </h1>
         </div>
         <div className="header-controls" />
       </header>

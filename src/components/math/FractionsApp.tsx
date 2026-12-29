@@ -10,6 +10,7 @@ import { FRACTIONS_CHANGELOG, randInt } from './mathConfigs';
 
 interface FractionsAppProps {
   modalOpen: boolean;
+  gradeLabel?: string;
   onBack: () => void;
   onResult: (appId: string, isCorrect: boolean) => void;
   onMistake?: (entry: {
@@ -187,6 +188,7 @@ function buildQueue(mode: FractionMode, len: number): FractionTask[] {
 
 export function FractionsApp({
   modalOpen,
+  gradeLabel,
   onBack,
   onResult,
   onMistake,
@@ -425,7 +427,15 @@ export function FractionsApp({
           <button type="button" className="brand" onClick={onBack}>
             ← Domů
           </button>
-          <h1 className="app-title">½ Zlomky</h1>
+          <h1 className="app-title">
+            ½ Zlomky
+            {gradeLabel ? (
+              <>
+                {' '}
+                <span className="game-grade-paren">({gradeLabel})</span>
+              </>
+            ) : null}
+          </h1>
         </div>
         <div className="header-controls" />
       </header>

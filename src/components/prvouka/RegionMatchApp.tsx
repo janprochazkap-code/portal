@@ -11,6 +11,7 @@ import {
 interface RegionMatchAppProps {
   variant: 'kraje' | 'okresy';
   modalOpen: boolean;
+  gradeLabel?: string;
   onBack: () => void;
   onResult: (appId: string, isCorrect: boolean) => void;
   onMistake?: (entry: {
@@ -165,6 +166,7 @@ function buildOptions(data: RegionPair[], item: RegionPair, mode: MatchMode): st
 export function RegionMatchApp({
   variant,
   modalOpen,
+  gradeLabel,
   onBack,
   onResult,
   onMistake,
@@ -332,7 +334,15 @@ export function RegionMatchApp({
           <button type="button" className="brand" onClick={onBack}>
             ← Domů
           </button>
-          <h1 className="app-title">{cfg.title}</h1>
+          <h1 className="app-title">
+            {cfg.title}
+            {gradeLabel ? (
+              <>
+                {' '}
+                <span className="game-grade-paren">({gradeLabel})</span>
+              </>
+            ) : null}
+          </h1>
         </div>
         <div className="header-controls" />
       </header>

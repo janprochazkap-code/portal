@@ -14,6 +14,7 @@ import {
 
 interface SpellingTrainerAppProps {
   modalOpen: boolean;
+  gradeLabel?: string;
   onBack: () => void;
   onResult: (appId: string, isCorrect: boolean) => void;
   onMistake?: (entry: {
@@ -96,6 +97,7 @@ const buildQueue = (cat: 'all' | SpellingCategory, len: number): SpellingWord[] 
 
 export function SpellingTrainerApp({
   modalOpen,
+  gradeLabel,
   onBack,
   onResult,
   onMistake,
@@ -229,7 +231,15 @@ export function SpellingTrainerApp({
           <button type="button" className="brand" onClick={onBack}>
             ← Domů
           </button>
-          <h1 className="app-title">✍️ Pravopisný trenažér</h1>
+          <h1 className="app-title">
+            ✍️ Pravopisný trenažér
+            {gradeLabel ? (
+              <>
+                {' '}
+                <span className="game-grade-paren">({gradeLabel})</span>
+              </>
+            ) : null}
+          </h1>
         </div>
         <div className="header-controls" />
       </header>

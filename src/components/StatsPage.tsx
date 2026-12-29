@@ -148,8 +148,8 @@ export function StatsPage({
   const userStats = portalState.stats[portalState.profile || 'Žák'] || {};
 
   const dailySummary = useMemo(
-    () => getDailyChallengeSummary(portalState, todayKey),
-    [portalState, todayKey]
+    () => getDailyChallengeSummary(portalState, todayKey, gradeFilter),
+    [portalState, todayKey, gradeFilter]
   );
 
   const hasAnyStatsOverall = useMemo(() => {
@@ -457,7 +457,7 @@ export function StatsPage({
               Denní Hra a rekord
             </h2>
             <span className="portal-count-text">
-              {gradeFilter !== 'all' ? 'Celkem za všechny ročníky • ' : ''}
+              {gradeFilter !== 'all' ? `${GRADE_LABELS[gradeFilter]} • ` : ''}
               Dnes splněno: {dailySummary.doneCount} / {dailySummary.totalCount}
             </span>
           </div>

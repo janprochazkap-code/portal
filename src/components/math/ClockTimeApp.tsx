@@ -10,6 +10,7 @@ import { randInt } from './mathConfigs';
 
 interface ClockTimeAppProps {
   modalOpen: boolean;
+  gradeLabel?: string;
   onBack: () => void;
   onResult: (appId: string, isCorrect: boolean) => void;
   onMistake?: (entry: {
@@ -201,6 +202,7 @@ export function AnalogClock({ hour, minute }: { hour: number; minute: number }) 
 
 export function ClockTimeApp({
   modalOpen,
+  gradeLabel,
   onBack,
   onResult,
   onMistake,
@@ -377,7 +379,15 @@ export function ClockTimeApp({
           <button type="button" className="brand" onClick={onBack}>
             ← Domů
           </button>
-          <h1 className="app-title">🕒 Hodiny a čas</h1>
+          <h1 className="app-title">
+            🕒 Hodiny a čas
+            {gradeLabel ? (
+              <>
+                {' '}
+                <span className="game-grade-paren">({gradeLabel})</span>
+              </>
+            ) : null}
+          </h1>
         </div>
         <div className="header-controls" />
       </header>

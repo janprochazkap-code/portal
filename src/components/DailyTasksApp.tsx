@@ -2,6 +2,7 @@ import {
   CHANGELOG,
   ChangelogEntry,
   DailyChallengeSummary,
+  GRADE_LABELS,
   GRADE_SHORT_LABELS,
   PortalAppItem,
   TITLES,
@@ -22,6 +23,12 @@ const formatTodayCzech = (dateKey: string) => {
   return `${d}. ${m}. ${y}`;
 };
 
+const formatTasksCs = (n: number) => {
+  if (n === 1) return 'úkol';
+  if (n >= 2 && n <= 4) return 'úkoly';
+  return 'úkolů';
+};
+
 export function DailyTasksApp({
   summary,
   onBack,
@@ -36,7 +43,10 @@ export function DailyTasksApp({
           <button type="button" className="brand" onClick={onBack}>
             ← Domů
           </button>
-          <h1 className="app-title">🔥 Denní Hra</h1>
+          <h1 className="app-title">
+            🔥 Denní Hra
+            {summary.gradeFilter !== 'all' ? ` · ${GRADE_LABELS[summary.gradeFilter]}` : ''}
+          </h1>
         </div>
         <div className="header-controls">
           <span className="daily-date-label">{formatTodayCzech(summary.dateKey)}</span>
@@ -51,9 +61,11 @@ export function DailyTasksApp({
               {summary.currentStreak} {formatDaysCs(summary.currentStreak)}
             </div>
             <div className="kpi-sub">
-              {summary.allDoneToday
-                ? 'Dnešní bod máš v kapse'
-                : 'Splň dnes všechny 3 úkoly'}
+              {summary.totalCount === 0
+                ? 'Pro zvolený ročník zatím nejsou úlohy'
+                : summary.allDoneToday
+                  ? 'Dnešní bod máš v kapse'
+                  : `Splň dnes ${summary.totalCount === 1 ? 'tento 1 úkol' : `všechny ${summary.totalCount} ${formatTasksCs(summary.totalCount)}`}`}
             </div>
           </div>
           <div className="kpi-card">
@@ -78,7 +90,7 @@ export function DailyTasksApp({
             <div className="fanfare-text">
               <div className="fanfare-title">Denní Hra splněna! (+1 bod)</div>
               <div className="fanfare-sub">
-                Zítra na tebe bude čekat nová sada 3 úkolů.
+                Zítra na tebe bude čekat nová sada úkolů.
               </div>
             </div>
           </div>
@@ -87,12 +99,21 @@ export function DailyTasksApp({
         <section className="daily-list-section">
           <div className="daily-section-head">
             <h2 className="section-title" style={{ marginBottom: 0 }}>
-              Dnešní sada ({summary.doneCount}/{summary.totalCount})
+              Dnešní sada
+              {summary.gradeFilter !== 'all' ? ` (${GRADE_LABELS[summary.gradeFilter]})` : ''} (
+              {summary.doneCount}/{summary.totalCount})
             </h2>
             <span className="daily-rule-text">Každý úkol vyžaduje přesně 5 odpovědí</span>
           </div>
 
-          <div className="daily-tasks-grid">
+          {summary.tasks.length === 0 ? (
+            <div className="empty-state">
+              Pro <strong>{summary.gradeFilter === 'all' ? 'tento výběr' : GRADE_LABELS[summary.gradeFilter]}</strong>{' '}
+              zatím nejsou přidané žádné úlohy. Zvol na hlavní stránce jiný ročník nebo „Všechny
+              ročníky“.
+            </div>
+          ) : (
+            <div className="daily-tasks-grid">
             {summary.tasks.map((task, idx) => {
               const { icon, name } = splitAppTitle(task.app.title);
               const pct = Math.round((task.answered / task.goal) * 100);
@@ -111,10 +132,13 @@ export function DailyTasksApp({
                     <div className="daily-task-info">
                       <div className="app-card-kicker">
                         {TITLES[task.app.subject]}
-                        <span aria-hidden="true"> · </span>
-                        {GRADE_SHORT_LABELS[task.app.grade]}
                       </div>
-                      <h3 className="daily-task-title">{name}</h3>
+                      <h3 className="daily-task-title">
+                        {name}{' '}
+                        <span className="game-grade-paren">
+                          ({GRADE_SHORT_LABELS[task.app.grade]})
+                        </span>
+                      </h3>
                     </div>
                   </div>
 
@@ -142,7 +166,8 @@ export function DailyTasksApp({
                 </article>
               );
             })}
-          </div>
+            </div>
+          )}
         </section>
       </main>
 

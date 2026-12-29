@@ -12,6 +12,7 @@ import { CzechQuizConfig } from './czechConfigs';
 interface CzechQuizAppProps {
   config: CzechQuizConfig;
   modalOpen: boolean;
+  gradeLabel?: string;
   onBack: () => void;
   onResult: (appId: string, isCorrect: boolean) => void;
   onMistake?: (entry: {
@@ -69,6 +70,7 @@ const buildQueue = (items: CzechQuizItem[], cat: string, len: number): QueuedIte
 export function CzechQuizApp({
   config,
   modalOpen,
+  gradeLabel,
   onBack,
   onResult,
   onMistake,
@@ -240,7 +242,15 @@ export function CzechQuizApp({
           <button type="button" className="brand" onClick={onBack}>
             ← Domů
           </button>
-          <h1 className="app-title">{config.title}</h1>
+          <h1 className="app-title">
+            {config.title}
+            {gradeLabel ? (
+              <>
+                {' '}
+                <span className="game-grade-paren">({gradeLabel})</span>
+              </>
+            ) : null}
+          </h1>
         </div>
         <div className="header-controls" />
       </header>

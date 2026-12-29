@@ -416,7 +416,10 @@ export default function App() {
 
   const gradeRows = useMemo(() => buildGradeRows(groupedApps, gridCols), [groupedApps, gridCols]);
 
-  const dailySummary = useMemo(() => getDailyChallengeSummary(portalState), [portalState]);
+  const dailySummary = useMemo(
+    () => getDailyChallengeSummary(portalState, undefined, gradeFilter),
+    [portalState, gradeFilter]
+  );
 
   useEffect(() => {
     const celebratedDay = portalState.dailyChallenge?.lastCelebratedDay;
@@ -458,6 +461,8 @@ export default function App() {
 
   const renderActiveApp = () => {
     if (!activeAppId) return null;
+    const activeApp = APPS.find((a) => a.id === activeAppId);
+    const activeGradeLabel = activeApp ? GRADE_SHORT_LABELS[activeApp.grade] : undefined;
 
     if (activeAppId === 'portal_daily') {
       return (
@@ -513,6 +518,7 @@ export default function App() {
     if (activeAppId === 'math_zlomky') {
       return (
         <FractionsApp
+          gradeLabel={activeGradeLabel}
           modalOpen={modalOpen}
           onBack={handleAppBack}
           onResult={handleRecordResult}
@@ -526,6 +532,7 @@ export default function App() {
     if (activeAppId === 'math_hodiny') {
       return (
         <ClockTimeApp
+          gradeLabel={activeGradeLabel}
           modalOpen={modalOpen}
           onBack={handleAppBack}
           onResult={handleRecordResult}
@@ -539,6 +546,7 @@ export default function App() {
     if (activeAppId === 'cz_vyjmenovana') {
       return (
         <VyjmenovanaSlovaApp
+          gradeLabel={activeGradeLabel}
           modalOpen={modalOpen}
           onBack={handleAppBack}
           onResult={handleRecordResult}
@@ -552,6 +560,7 @@ export default function App() {
     if (activeAppId === 'cz_pravopis') {
       return (
         <SpellingTrainerApp
+          gradeLabel={activeGradeLabel}
           modalOpen={modalOpen}
           onBack={handleAppBack}
           onResult={handleRecordResult}
@@ -566,6 +575,7 @@ export default function App() {
       return (
         <RegionMatchApp
           variant="kraje"
+          gradeLabel={activeGradeLabel}
           modalOpen={modalOpen}
           onBack={handleAppBack}
           onResult={handleRecordResult}
@@ -580,6 +590,7 @@ export default function App() {
       return (
         <RegionMatchApp
           variant="okresy"
+          gradeLabel={activeGradeLabel}
           modalOpen={modalOpen}
           onBack={handleAppBack}
           onResult={handleRecordResult}
@@ -595,6 +606,7 @@ export default function App() {
       return (
         <ArithmeticDrillApp
           config={drillConfig}
+          gradeLabel={activeGradeLabel}
           modalOpen={modalOpen}
           onBack={handleAppBack}
           onResult={handleRecordResult}
@@ -610,6 +622,7 @@ export default function App() {
       return (
         <CzechQuizApp
           config={czechConfig}
+          gradeLabel={activeGradeLabel}
           modalOpen={modalOpen}
           onBack={handleAppBack}
           onResult={handleRecordResult}
@@ -625,6 +638,7 @@ export default function App() {
       return (
         <SessionExerciseApp
           config={sessionConfig}
+          gradeLabel={activeGradeLabel}
           modalOpen={modalOpen}
           onBack={handleAppBack}
           onResult={handleRecordResult}
@@ -640,6 +654,7 @@ export default function App() {
       return (
         <SubjectQuizApp
           config={subjectQuizConfig}
+          gradeLabel={activeGradeLabel}
           modalOpen={modalOpen}
           onBack={handleAppBack}
           onResult={handleRecordResult}
@@ -693,9 +708,11 @@ export default function App() {
                   <span aria-hidden="true">{dailySummary.allDoneToday ? '✅' : '🔥'}</span>
                   <span>Denní Hra</span>
                   <span className="daily-header-count">
-                    {dailySummary.allDoneToday
-                      ? 'Splněno'
-                      : `${dailySummary.doneCount}/${dailySummary.totalCount}`}
+                    {dailySummary.totalCount === 0
+                      ? '—'
+                      : dailySummary.allDoneToday
+                        ? 'Splněno'
+                        : `${dailySummary.doneCount}/${dailySummary.totalCount}`}
                   </span>
                 </button>
               </div>
@@ -728,10 +745,18 @@ export default function App() {
                 type="button"
                 className={`daily-header-btn mobile${dailySummary.allDoneToday ? ' done' : ''}`}
                 onClick={openDaily}
-                aria-label={`Denní Hra: ${dailySummary.doneCount} z ${dailySummary.totalCount} splněno`}
+                aria-label={
+                  dailySummary.totalCount === 0
+                    ? 'Denní Hra: pro zvolený ročník nejsou žádné úlohy'
+                    : `Denní Hra: ${dailySummary.doneCount} z ${dailySummary.totalCount} splněno`
+                }
               >
                 <span aria-hidden="true">{dailySummary.allDoneToday ? '✅' : '🔥'}</span>
-                <span>{dailySummary.doneCount}/{dailySummary.totalCount}</span>
+                <span>
+                  {dailySummary.totalCount === 0
+                    ? '—'
+                    : `${dailySummary.doneCount}/${dailySummary.totalCount}`}
+                </span>
               </button>
             </div>
             <button
@@ -909,10 +934,13 @@ export default function App() {
                                     <div className="app-card-meta">
                                       <div className="app-card-kicker">
                                         {TITLES[app.subject]}
-                                        <span aria-hidden="true"> · </span>
-                                        {GRADE_SHORT_LABELS[app.grade]}
                                       </div>
-                                      <h3 className="app-card-title">{name}</h3>
+                                      <h3 className="app-card-title">
+                                        {name}{' '}
+                                        <span className="game-grade-paren">
+                                          ({GRADE_SHORT_LABELS[app.grade]})
+                                        </span>
+                                      </h3>
                                     </div>
                                   </div>
                                   <p>{app.desc}</p>
@@ -951,10 +979,13 @@ export default function App() {
                           <div className="app-card-meta">
                             <div className="app-card-kicker">
                               {TITLES[app.subject]}
-                              <span aria-hidden="true"> · </span>
-                              {GRADE_SHORT_LABELS[app.grade]}
                             </div>
-                            <h3 className="app-card-title">{name}</h3>
+                            <h3 className="app-card-title">
+                              {name}{' '}
+                              <span className="game-grade-paren">
+                                ({GRADE_SHORT_LABELS[app.grade]})
+                              </span>
+                            </h3>
                           </div>
                         </div>
                         <p>{app.desc}</p>
@@ -1052,16 +1083,27 @@ export default function App() {
               <div className="mobile-daily-head">
                 <div className="mobile-daily-title">
                   <span aria-hidden="true">{dailySummary.allDoneToday ? '✅' : '🔥'}</span>
-                  <strong>Denní Hra</strong>
+                  <strong>
+                    Denní Hra
+                    {gradeFilter !== 'all' ? ` · ${GRADE_SHORT_LABELS[gradeFilter]}` : ''}
+                  </strong>
                   <span className="mobile-daily-progress">
-                    {dailySummary.doneCount}/{dailySummary.totalCount}
+                    {dailySummary.totalCount === 0
+                      ? '—'
+                      : `${dailySummary.doneCount}/${dailySummary.totalCount}`}
                   </span>
                 </div>
                 <span className="mobile-daily-streak">
                   Série: {dailySummary.currentStreak} {formatDaysCs(dailySummary.currentStreak)}
                 </span>
               </div>
-              <div className="mobile-daily-rows">
+              {dailySummary.tasks.length === 0 ? (
+                <div style={{ padding: '0.6rem 0.2rem', fontSize: '0.86rem', color: 'var(--text-muted)' }}>
+                  Pro {gradeFilter === 'all' ? 'tento výběr' : GRADE_LABELS[gradeFilter]} zatím
+                  nejsou žádné úlohy.
+                </div>
+              ) : (
+                <div className="mobile-daily-rows">
                 {dailySummary.tasks.map((task) => {
                   const { icon, name } = splitAppTitle(task.app.title);
                   const pct = Math.round((task.answered / task.goal) * 100);
@@ -1077,7 +1119,12 @@ export default function App() {
                       </span>
                       <span className="mobile-daily-row-body">
                         <span className="mobile-daily-row-top">
-                          <span className="mobile-daily-row-title">{name}</span>
+                          <span className="mobile-daily-row-title-wrap">
+                            <span className="mobile-daily-row-title">{name}</span>
+                            <span className="game-grade-paren">
+                              ({GRADE_SHORT_LABELS[task.app.grade]})
+                            </span>
+                          </span>
                           <span className={`mobile-daily-row-count${task.done ? ' done' : ''}`}>
                             {task.done ? 'Splněno' : `${task.answered}/${task.goal}`}
                           </span>
@@ -1095,7 +1142,8 @@ export default function App() {
                     </button>
                   );
                 })}
-              </div>
+                </div>
+              )}
             </section>
 
             {mistakes.length > 0 && (
@@ -1168,12 +1216,15 @@ export default function App() {
                               {icon}
                             </span>
                             <span className="mobile-task-body">
-                              <span className="mobile-task-title">{name}</span>
+                              <span className="mobile-task-title">
+                                {name}{' '}
+                                <span className="game-grade-paren">
+                                  ({GRADE_SHORT_LABELS[app.grade]})
+                                </span>
+                              </span>
                               <span className="mobile-task-desc">{app.desc}</span>
                               <span className="mobile-task-meta">
                                 {TITLES[app.subject]}
-                                <span aria-hidden="true"> · </span>
-                                {GRADE_SHORT_LABELS[app.grade]}
                                 {!app.ready ? ' · Připravujeme' : ''}
                               </span>
                             </span>

@@ -2476,16 +2476,6 @@ body {
     min-width: 0;
   }
 
-  .app-card-kicker {
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--text-muted);
-    margin-bottom: 0.05rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
   .app-card-title {
     font-size: 0.94rem;
     font-weight: 700;
@@ -2851,6 +2841,32 @@ a:focus-visible {
   gap: 0.5rem;
 }
 
+.app-card-kicker {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 0.05rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.game-grade-paren {
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mobile-daily-row-title-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 0;
+  flex: 1;
+}
+
 .mobile-daily-row-title {
   font-size: 0.88rem;
   font-weight: 700;
@@ -2858,6 +2874,7 @@ a:focus-visible {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .mobile-daily-row-count {

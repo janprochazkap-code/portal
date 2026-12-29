@@ -69,6 +69,7 @@ export interface DailyTaskStatus {
 
 export interface DailyChallengeSummary {
   dateKey: string;
+  gradeFilter: 'all' | GradeKey;
   tasks: DailyTaskStatus[];
   doneCount: number;
   totalCount: number;
@@ -106,6 +107,22 @@ export const STORAGE_KEY = 'skolni_portal_data_v1';
 export const DAILY_TASK_GOAL = 5;
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.7.5',
+    date: '2026-12-29',
+    changes: [
+      'Ročník hry se nyní zobrazuje v závorce přímo za jejím názvem (např. „Násobení a dělení (4. roč.)“) na mobilní kartě Denní Hry, na stránce Denní Hry, na kartách úloh i v hlavičce otevřené hry.',
+      'Opraven styl nadpisu předmětu (.app-card-kicker) na mobilních zařízeních v přehledu Denní Hry.',
+    ],
+  },
+  {
+    version: 'v1.7.4',
+    date: '2026-12-29',
+    changes: [
+      'Denní Hra se nyní řídí zvoleným ročníkem: při výběru konkrétního ročníku nabízí úkoly výhradně z něj (bez doplňování úloh z jiných ročníků, i když jich je v ročníku méně než 3).',
+      'Vylepšeno rozmanité střídání předmětů pro ročníky bez matematiky či češtiny (např. 6. a 9. ročník) a doplněny správné stavy pro ročníky bez úloh (1. a 2. ročník).',
+    ],
+  },
   {
     version: 'v1.7.3',
     date: '2026-12-29',
@@ -606,46 +623,70 @@ const hashString = (str: string): number => {
   return h >>> 0;
 };
 
-export const getDailyTasksForDate = (dateKey: string = getTodayKey()): PortalAppItem[] => {
-  const ready = APPS.filter((a) => a.ready);
-  const mathPool = ready.filter((a) => a.subject === 'matematika');
-  const czPool = ready.filter((a) => a.subject === 'cestina');
+export const getDailyTasksForDate = (
+  dateKey: string = getTodayKey(),
+  gradeFilter: 'all' | GradeKey = 'all'
+): PortalAppItem[] => {
+  const ready = APPS.filter(
+    (a) => a.ready && (gradeFilter === 'all' || a.grade === gradeFilter)
+  );
+  if (ready.length === 0) return [];
 
-  const seed = hashString(`skolni-portal-daily:${dateKey}`);
+  const targetCount = Math.min(3, ready.length);
+  const seedKey =
+    gradeFilter === 'all'
+      ? `skolni-portal-daily:${dateKey}`
+      : `skolni-portal-daily:${dateKey}:${gradeFilter}`;
+  const seed = hashString(seedKey);
   const picked: PortalAppItem[] = [];
   const usedIds = new Set<string>();
+  const usedSubjects = new Set<string>();
+
+  const mathPool = ready.filter((a) => a.subject === 'matematika');
+  const czPool = ready.filter((a) => a.subject === 'cestina');
 
   if (mathPool.length > 0) {
     const first = mathPool[seed % mathPool.length];
     picked.push(first);
     usedIds.add(first.id);
+    usedSubjects.add(first.subject);
   }
 
-  if (czPool.length > 0) {
+  if (czPool.length > 0 && picked.length < targetCount) {
     const second = czPool[(seed >>> 4) % czPool.length];
     if (!usedIds.has(second.id)) {
       picked.push(second);
       usedIds.add(second.id);
+      usedSubjects.add(second.subject);
     }
   }
 
-  const otherPool = ready.filter((a) => a.subject !== 'matematika' && a.subject !== 'cestina');
-  const extraPool = [...otherPool, ...mathPool.filter((a) => !usedIds.has(a.id))];
-  const fallbackPool = extraPool.length > 0 ? extraPool : ready.filter((a) => !usedIds.has(a.id));
-  if (fallbackPool.length > 0) {
-    const third = fallbackPool[(seed >>> 8) % fallbackPool.length];
-    if (!usedIds.has(third.id)) {
-      picked.push(third);
-      usedIds.add(third.id);
+  // Prefer unused subjects first so grades without math/czech still get varied daily tasks
+  const remainingDistinctSubjects = Array.from(
+    new Set(ready.filter((a) => !usedSubjects.has(a.subject)).map((a) => a.subject))
+  );
+  let shift = 8;
+  while (picked.length < targetCount && remainingDistinctSubjects.length > 0) {
+    const sIdx = ((seed >>> shift) + shift) % remainingDistinctSubjects.length;
+    const subj = remainingDistinctSubjects.splice(sIdx, 1)[0];
+    const pool = ready.filter((a) => a.subject === subj && !usedIds.has(a.id));
+    if (pool.length > 0) {
+      const choice = pool[(seed >>> (shift + 2)) % pool.length];
+      picked.push(choice);
+      usedIds.add(choice.id);
+      usedSubjects.add(subj);
     }
+    shift = (shift + 5) % 24;
   }
 
-  for (const app of ready) {
-    if (picked.length >= 3) break;
-    if (!usedIds.has(app.id)) {
-      picked.push(app);
-      usedIds.add(app.id);
-    }
+  // Fill remaining slots from unused apps within the SAME grade using daily rotation
+  const leftovers = ready.filter((a) => !usedIds.has(a.id));
+  while (picked.length < targetCount && leftovers.length > 0) {
+    const idx = ((seed >>> shift) + picked.length) % leftovers.length;
+    const choice = leftovers.splice(idx, 1)[0];
+    picked.push(choice);
+    usedIds.add(choice.id);
+    shift = (shift + 7) % 24;
   }
 
   return picked;
@@ -685,11 +726,13 @@ const emptyDailyRecord = (): DailyChallengeRecord => ({
 
 export const getDailyChallengeSummary = (
   state: PortalStorageState,
-  dateKey: string = getTodayKey()
+  dateKey: string = getTodayKey(),
+  gradeFilterOverride?: 'all' | GradeKey
 ): DailyChallengeSummary => {
   const userStats = state.stats[state.profile || 'Žák'] || {};
   const record = state.dailyChallenge || emptyDailyRecord();
-  const dailyApps = getDailyTasksForDate(dateKey);
+  const effectiveGrade: 'all' | GradeKey = gradeFilterOverride ?? state.gradeFilter ?? 'all';
+  const dailyApps = getDailyTasksForDate(dateKey, effectiveGrade);
 
   const tasks: DailyTaskStatus[] = dailyApps.map((app) => {
     const bucket = userStats[app.id]?.daily?.[dateKey];
@@ -719,6 +762,7 @@ export const getDailyChallengeSummary = (
 
   return {
     dateKey,
+    gradeFilter: effectiveGrade,
     tasks,
     doneCount,
     totalCount: tasks.length,

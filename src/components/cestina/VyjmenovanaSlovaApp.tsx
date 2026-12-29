@@ -10,6 +10,7 @@ import {
 
 interface VyjmenovanaSlovaAppProps {
   modalOpen: boolean;
+  gradeLabel?: string;
   onBack: () => void;
   onResult: (appId: string, isCorrect: boolean) => void;
   onMistake?: (entry: {
@@ -233,6 +234,7 @@ const CONS_RULES: Record<ConsKey, string> = {
 
 export function VyjmenovanaSlovaApp({
   modalOpen,
+  gradeLabel,
   onBack,
   onResult,
   onMistake,
@@ -373,7 +375,15 @@ export function VyjmenovanaSlovaApp({
           <button type="button" className="brand" onClick={onBack}>
             ← Domů
           </button>
-          <h1 className="app-title">📖 Vyjmenovaná slova</h1>
+          <h1 className="app-title">
+            📖 Vyjmenovaná slova
+            {gradeLabel ? (
+              <>
+                {' '}
+                <span className="game-grade-paren">({gradeLabel})</span>
+              </>
+            ) : null}
+          </h1>
         </div>
         <div className="header-controls" />
       </header>
