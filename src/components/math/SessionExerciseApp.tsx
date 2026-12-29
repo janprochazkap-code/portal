@@ -189,14 +189,18 @@ export function SessionExerciseApp({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (modalOpen) return;
-      if (e.key === 'Enter' && !e.repeat) {
-        if (stage === 'finished') {
+      const isSpaceAllowed =
+        e.key === ' ' &&
+        !(e.target instanceof HTMLInputElement) &&
+        !(e.target instanceof HTMLButtonElement);
+      if ((e.key === 'Enter' || isSpaceAllowed) && !e.repeat) {
+        if (stage === 'finished' && e.key === 'Enter') {
           e.preventDefault();
           startSession();
         } else if (stage === 'checked') {
           e.preventDefault();
           handlePrimary();
-        } else if (!usesChoices && document.activeElement === inputRef.current) {
+        } else if (e.key === 'Enter' && !usesChoices && document.activeElement === inputRef.current) {
           e.preventDefault();
           checkAnswer();
         }
@@ -224,7 +228,7 @@ export function SessionExerciseApp({
   return (
     <>
       <header className="header-top">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+        <div className="header-brand-row">
           <button type="button" className="brand" onClick={onBack}>
             ← Domů
           </button>
@@ -359,7 +363,10 @@ export function SessionExerciseApp({
                 </div>
               )}
 
-              <div className="kb-tip">{config.kbTip}</div>
+              <div className="kb-tip">
+                {config.kbTip}
+                {usesChoices ? ' (Mezerník posouvá dál.)' : ''}
+              </div>
             </div>
           )}
 
@@ -381,7 +388,7 @@ export function SessionExerciseApp({
                 <div className="summary-score">
                   {okCount} / {total} ({pct} %)
                 </div>
-                <p style={{ color: 'var(--text-muted)' }}>
+                <p className="muted-text">
                   {pct === 100
                     ? 'Výborně! Všechny úlohy máš bez jediné chyby.'
                     : pct >= 70
@@ -398,7 +405,7 @@ export function SessionExerciseApp({
                         {i + 1}. {r.item.prompt} → {r.item.answer}
                       </strong>
                       {!r.isCorrect && (
-                        <div style={{ color: 'var(--error)', fontSize: '0.82rem' }}>
+                        <div className="summary-wrong">
                           Tvoje odpověď: {r.chosen}
                         </div>
                       )}

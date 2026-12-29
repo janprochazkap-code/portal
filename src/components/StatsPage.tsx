@@ -5,18 +5,24 @@ import {
   CHANGELOG,
   ChangelogEntry,
   GRADE_LABELS,
+  GRADE_SHORT_LABELS,
   GradeKey,
+  PortalAppItem,
   PortalStorageState,
   SubjectKey,
   TITLES,
   formatDaysCs,
   getDailyChallengeSummary,
+  getEarnedBadges,
+  getWeakSpots,
+  splitAppTitle,
 } from '../utils/portalCore';
 
 interface StatsPageProps {
   portalState: PortalStorageState;
   gradeFilter?: 'all' | GradeKey;
   onGradeFilterChange?: (grade: 'all' | GradeKey) => void;
+  onLaunchApp?: (app: PortalAppItem) => void;
   onBack: () => void;
   onResetStats: () => void;
   onOpenChangelog: (entries: ChangelogEntry[]) => void;
@@ -105,6 +111,7 @@ export function StatsPage({
   portalState,
   gradeFilter: controlledGradeFilter,
   onGradeFilterChange,
+  onLaunchApp,
   onBack,
   onResetStats,
   onOpenChangelog,
@@ -150,6 +157,21 @@ export function StatsPage({
   const dailySummary = useMemo(
     () => getDailyChallengeSummary(portalState, todayKey, gradeFilter),
     [portalState, todayKey, gradeFilter]
+  );
+
+  const weakSpots = useMemo(
+    () => getWeakSpots(portalState, gradeFilter, 3),
+    [portalState, gradeFilter]
+  );
+
+  const badges = useMemo(
+    () => getEarnedBadges(portalState, dailySummary),
+    [portalState, dailySummary]
+  );
+
+  const earnedBadgesCount = useMemo(
+    () => badges.filter((b) => b.earned).length,
+    [badges]
   );
 
   const hasAnyStatsOverall = useMemo(() => {
@@ -351,7 +373,7 @@ export function StatsPage({
   return (
     <>
       <header className="header-top">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+        <div className="header-brand-row">
           <button type="button" className="brand" onClick={onBack}>
             ← Domů
           </button>
@@ -402,7 +424,7 @@ export function StatsPage({
 
         <section>
           <div className="stats-section-header">
-            <h2 className="section-title" style={{ marginBottom: 0 }}>
+            <h2 className="section-title stats-heading-flush">
               Celkové statistiky
               {gradeFilter !== 'all' ? ` • ${GRADE_LABELS[gradeFilter]}` : ''}
             </h2>
@@ -452,13 +474,17 @@ export function StatsPage({
         </section>
 
         <section className="stats-daily-section" aria-label="Denní Hra a rekord">
-          <div className="stats-section-header" style={{ marginTop: '1.25rem', marginBottom: '0.65rem' }}>
-            <h2 className="section-title" style={{ marginBottom: 0 }}>
+          <div className="stats-section-header stats-daily-header">
+            <h2 className="section-title stats-heading-flush">
               Denní Hra a rekord
             </h2>
             <span className="portal-count-text">
-              {gradeFilter !== 'all' ? `${GRADE_LABELS[gradeFilter]} • ` : ''}
-              Dnes splněno: {dailySummary.doneCount} / {dailySummary.totalCount}
+              {dailySummary.gradeFilter !== 'all'
+                ? `${GRADE_LABELS[dailySummary.gradeFilter]} • `
+                : ''}
+              {dailySummary.allDoneToday && dailySummary.totalCount === 0
+                ? 'Dnes splněno'
+                : `Dnes splněno: ${dailySummary.doneCount} / ${dailySummary.totalCount}`}
             </span>
           </div>
           <div className="stats-kpi-grid">
@@ -488,9 +514,82 @@ export function StatsPage({
           </div>
         </section>
 
+        <section className="stats-card" aria-label="Odznaky a milníky">
+          <div className="stats-card-header">
+            <h2 className="section-title stats-heading-flush">Odznaky a milníky</h2>
+            <span className="portal-count-text">
+              Získáno: {earnedBadgesCount} / {badges.length}
+            </span>
+          </div>
+          <div className="badges-grid">
+            {badges.map((badge) => (
+              <div
+                key={badge.id}
+                className={`badge-card${badge.earned ? ' earned' : ' locked'}`}
+              >
+                <span className="badge-icon" aria-hidden="true">
+                  {badge.icon}
+                </span>
+                <div className="badge-body">
+                  <div className="badge-title">{badge.title}</div>
+                  <div className="badge-desc">{badge.desc}</div>
+                  {badge.progressText && (
+                    <div className="badge-progress">{badge.progressText}</div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {weakSpots.length > 0 && (
+          <section className="stats-card" aria-label="Slabá místa">
+            <div className="stats-card-header">
+              <h2 className="section-title stats-heading-flush">Slabá místa k procvičení</h2>
+              <span className="portal-count-text">
+                Nejnižší úspěšnost (min. 3 odpovědi)
+              </span>
+            </div>
+            <div className="weak-spots-list">
+              {weakSpots.map((spot) => {
+                const { icon, name } = splitAppTitle(spot.app.title);
+                return (
+                  <div key={spot.app.id} className="weak-spot-row">
+                    <span className="weak-spot-icon" aria-hidden="true">
+                      {icon}
+                    </span>
+                    <div className="weak-spot-info">
+                      <div className="weak-spot-title">
+                        {name}{' '}
+                        <span className="game-grade-paren">
+                          ({GRADE_SHORT_LABELS[spot.app.grade]})
+                        </span>
+                      </div>
+                      <div className="weak-spot-meta">
+                        {TITLES[spot.app.subject]} · Úspěšnost{' '}
+                        <strong className="weak-spot-rate">{spot.rate} %</strong> ({spot.ok} /{' '}
+                        {spot.total})
+                      </div>
+                    </div>
+                    {onLaunchApp && (
+                      <button
+                        type="button"
+                        className="btn btn-primary weak-spot-btn"
+                        onClick={() => onLaunchApp(spot.app)}
+                      >
+                        Procvičit
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
         <section className="stats-card">
           <div className="stats-card-header">
-            <h2 className="section-title" style={{ marginBottom: 0 }}>
+            <h2 className="section-title stats-heading-flush">
               {groupMode === 'day' ? 'Přehled po dnech (14 dní)' : 'Přehled po týdnech (8 týdnů)'}
             </h2>
             <div className="panel" role="group" aria-label="Časové rozdělení">
@@ -615,7 +714,7 @@ export function StatsPage({
         <section className="stats-card">
           <div className="stats-card-header">
             <div>
-              <h2 className="section-title" style={{ marginBottom: '0.15rem' }}>
+              <h2 className="section-title stats-heading-tight">
                 Podle jednotlivých úkolů
               </h2>
               <div className="stats-period-tag">
@@ -696,7 +795,7 @@ export function StatsPage({
                             {group.total > 0 ? (
                               `${group.rate} %`
                             ) : (
-                              <span style={{ color: 'var(--text-muted)' }}>—</span>
+                              <span className="muted-text">—</span>
                             )}
                           </td>
                         </tr>
@@ -725,7 +824,7 @@ export function StatsPage({
                               </div>
                             </div>
                           ) : (
-                            <span style={{ color: 'var(--text-muted)' }}>—</span>
+                            <span className="muted-text">—</span>
                           )}
                         </td>
                       </tr>

@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Školní Portál",
+  "description": "Školní Portál — 54 interaktivních cvičení napříč 10 předměty (matematika, čeština, angličtina, prvouka, zeměpis, dějepis, fyzika, chemie, přírodopis, informatika) s Denní Hrou, Reparátem, odznaky a statistikami.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

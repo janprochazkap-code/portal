@@ -194,8 +194,11 @@ export function SpellingTrainerApp({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (modalOpen) return;
-      if (e.key === 'Enter' && !e.repeat) {
-        if (finished) {
+      const isAdvanceKey =
+        (e.key === 'Enter' || (e.key === ' ' && !(e.target instanceof HTMLButtonElement))) &&
+        !e.repeat;
+      if (isAdvanceKey) {
+        if (finished && e.key === 'Enter') {
           e.preventDefault();
           startSession();
         } else if (answered) {
@@ -227,7 +230,7 @@ export function SpellingTrainerApp({
   return (
     <>
       <header className="header-top">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+        <div className="header-brand-row">
           <button type="button" className="brand" onClick={onBack}>
             ← Domů
           </button>
@@ -353,8 +356,8 @@ export function SpellingTrainerApp({
               )}
 
               <div className="kb-tip">
-                Tip: Můžeš používat i klávesy <strong>1–4</strong> pro výběr odpovědi a{' '}
-                <strong>Enter</strong> pro další slovo.
+                Tip: Klávesy <strong>1–4</strong> vybírají odpověď, <strong>Enter</strong> nebo{' '}
+                <strong>Mezerník</strong> posouvá na další slovo.
               </div>
             </div>
           ) : (
@@ -375,7 +378,7 @@ export function SpellingTrainerApp({
                 <div className="summary-score">
                   {correctCount} / {total} ({pct} %)
                 </div>
-                <p style={{ color: 'var(--text-muted)' }}>
+                <p className="muted-text">
                   {pct === 100
                     ? 'Výborně! Všechny pravopisné jevy máš bez chyby.'
                     : pct >= 70
@@ -394,7 +397,7 @@ export function SpellingTrainerApp({
                         {r.item.after}
                       </strong>
                       {!r.isCorrect && (
-                        <div style={{ color: 'var(--error)', fontSize: '0.82rem' }}>
+                        <div className="summary-wrong">
                           Tvoje volba: {r.item.before}
                           {r.chosen}
                           {r.item.after}

@@ -176,11 +176,20 @@ export function ReparatApp({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (modalOpen) return;
-      if (e.key === 'Enter' && !e.repeat) {
+      const isSpaceAllowed =
+        e.key === ' ' &&
+        !(e.target instanceof HTMLInputElement) &&
+        !(e.target instanceof HTMLButtonElement);
+      if ((e.key === 'Enter' || isSpaceAllowed) && !e.repeat) {
         if (stage === 'checked') {
           e.preventDefault();
           handleNext();
-        } else if (stage === 'answer' && !usesChoices && document.activeElement === inputRef.current) {
+        } else if (
+          e.key === 'Enter' &&
+          stage === 'answer' &&
+          !usesChoices &&
+          document.activeElement === inputRef.current
+        ) {
           e.preventDefault();
           checkAnswer();
         }
@@ -235,7 +244,7 @@ export function ReparatApp({
   return (
     <>
       <header className="header-top">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+        <div className="header-brand-row">
           <button type="button" className="brand" onClick={onBack}>
             ← Domů
           </button>
@@ -372,9 +381,10 @@ export function ReparatApp({
 
               {usesChoices && current.options && (
                 <div className="kb-tip">
-                  Tip: Můžeš používat i klávesy{' '}
-                  <strong>1–{Math.min(4, Math.max(2, current.options.length))}</strong> pro výběr
-                  odpovědi a <strong>Enter</strong> pro další chybu.
+                  Tip: Klávesy{' '}
+                  <strong>1–{Math.min(4, Math.max(2, current.options.length))}</strong> vybírají
+                  odpověď, <strong>Enter</strong> nebo <strong>Mezerník</strong> posouvá na další
+                  chybu.
                 </div>
               )}
             </div>
@@ -400,7 +410,7 @@ export function ReparatApp({
                     Opraveno {fixedCount} / {queue.length}
                   </div>
                 )}
-                <p style={{ color: 'var(--text-muted)' }}>
+                <p className="muted-text">
                   {mistakes.length === 0
                     ? 'Skvělá práce! Momentálně nemáš uložené žádné chyby k procvičení.'
                     : `Zbývá k opravě: ${mistakes.length}.`}

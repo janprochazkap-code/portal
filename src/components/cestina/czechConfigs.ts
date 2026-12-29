@@ -8,6 +8,11 @@ import {
   CZECH_VELKA_ZDVOJENA_ITEMS,
   CzechQuizItem,
 } from '../../data/czechExercisesData';
+import {
+  CZECH_MEKKETVRDE_ITEMS,
+  CZECH_SAMOHLASKY_CLEAN,
+  CZECH_VETNE_CLENY_ITEMS,
+} from '../../data/extraGradesData';
 import { ChangelogEntry } from '../../utils/portalCore';
 
 export interface CzechCategoryOption {
@@ -258,6 +263,75 @@ export const CZECH_QUIZ_CONFIGS: Record<string, CzechQuizConfig> = {
           'Nová aplikace Čárka ve větě a souvětí (ale, protože, že, aby, když, který, vložená věta, oslovení a výčet).',
           'Délka 5 / 10 / 15, nápověda i napojení na Reparát.',
         ],
+      },
+    ],
+  },
+  cz_samohlasky: {
+    appId: 'cz_samohlasky',
+    title: '🔤 Samohlásky a délka',
+    unitLabel: 'slov',
+    itemNoun: 'Slovo',
+    nextLabel: 'Další slovo',
+    ariaCategoryLabel: 'Typ úlohy',
+    categories: [
+      { key: 'all', label: 'Vše' },
+      { key: 'kratka_dlouha', label: 'Krátké a dlouhé' },
+      { key: 'dvojhlasky', label: 'Dvojhlásky (au/ou)' },
+    ],
+    items: CZECH_SAMOHLASKY_CLEAN,
+    choiceLayout: 'row',
+    perfectMsg: 'Skvělá práce! Všechny samohlásky a dvojhlásky máš správně.',
+    changelog: [
+      {
+        version: 'v1.0.0',
+        date: '2026-12-29',
+        changes: ['Nové cvičení pro 1. ročník: krátké/dlouhé samohlásky, ú/ů a dvojhlásky au/ou.'],
+      },
+    ],
+  },
+  cz_mekke_tvrde: {
+    appId: 'cz_mekke_tvrde',
+    title: '🎯 Měkké a tvrdé souhlásky',
+    unitLabel: 'slov',
+    itemNoun: 'Slovo',
+    nextLabel: 'Další slovo',
+    ariaCategoryLabel: 'Typ souhlásek',
+    categories: [
+      { key: 'all', label: 'Vše' },
+      { key: 'mekke', label: 'Měkké (ž, š, č, ř, c, j)' },
+      { key: 'tvrde', label: 'Tvrdé (h, ch, k, r, d, t)' },
+    ],
+    items: CZECH_MEKKETVRDE_ITEMS,
+    choiceLayout: 'row',
+    perfectMsg: 'Výborně! Všechna slova po měkkých a tvrdých souhláskách máš bez chyby.',
+    changelog: [
+      {
+        version: 'v1.0.0',
+        date: '2026-12-29',
+        changes: ['Nové cvičení pro 2. ročník: doplňování i/í a y/ý po měkkých a tvrdých souhláskách.'],
+      },
+    ],
+  },
+  cz_vetne_cleny: {
+    appId: 'cz_vetne_cleny',
+    title: '🧭 Větné členy a souvětí',
+    unitLabel: 'otázek',
+    itemNoun: 'Věta',
+    nextLabel: 'Další věta',
+    ariaCategoryLabel: 'Téma',
+    categories: [
+      { key: 'all', label: 'Vše' },
+      { key: 'cleny', label: 'Větné členy' },
+      { key: 'souveti', label: 'Souvětí a vedlejší věty' },
+    ],
+    items: CZECH_VETNE_CLENY_ITEMS,
+    choiceLayout: 'grid',
+    perfectMsg: 'Paráda! Větný rozbor i druhy vět máš na jedničku.',
+    changelog: [
+      {
+        version: 'v1.0.0',
+        date: '2026-12-29',
+        changes: ['Nové cvičení pro 9. ročník: větné členy, druhy vedlejších vět a poměry vět hlavních.'],
       },
     ],
   },

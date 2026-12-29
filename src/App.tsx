@@ -13,6 +13,8 @@ import {
 import { SessionExerciseApp } from './components/math/SessionExerciseApp';
 import { RegionMatchApp } from './components/prvouka/RegionMatchApp';
 import { SCIENCE_IT_SESSION_CONFIGS } from './components/math/scienceItConfigs';
+import { OfflineIndicator } from './components/shared/OfflineIndicator';
+import { PWAInstallButton } from './components/shared/PWAInstallButton';
 import { SubjectQuizApp } from './components/shared/SubjectQuizApp';
 import { SUBJECT_QUIZ_CONFIGS } from './components/shared/subjectQuizConfigs';
 import { DailyTasksApp } from './components/DailyTasksApp';
@@ -33,7 +35,9 @@ import {
   SUBJECT_TABS,
   SubjectKey,
   TITLES,
+  ThemeMode,
   applyDocumentScale,
+  applyDocumentTheme,
   clampScale,
   clearPortalMistakes,
   formatDaysCs,
@@ -219,9 +223,25 @@ export default function App() {
     typeof window !== 'undefined' ? computeGridCols(Math.min(window.innerWidth - 310, 960)) : 3
   );
 
+  const themeMode: ThemeMode = portalState.theme || 'system';
+  const soundMuted = Boolean(portalState.soundMuted);
+
   useEffect(() => {
     applyDocumentScale(portalState.scale || 100);
   }, [portalState.scale]);
+
+  useEffect(() => {
+    applyDocumentTheme(themeMode);
+    if (themeMode !== 'system' || typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => applyDocumentTheme('system');
+    if (mq.addEventListener) {
+      mq.addEventListener('change', onChange);
+      return () => mq.removeEventListener('change', onChange);
+    }
+    mq.addListener(onChange);
+    return () => mq.removeListener(onChange);
+  }, [themeMode]);
 
   useEffect(() => {
     if (!mobileSheetOpen) {
@@ -308,6 +328,21 @@ export default function App() {
       return next;
     });
   };
+
+  const setThemeMode = useCallback((mode: ThemeMode) => {
+    setSettingsResetDone(false);
+    const next = savePortalPrefs({ theme: mode });
+    setPortalState({ ...next });
+  }, []);
+
+  const toggleSoundMuted = useCallback(() => {
+    setSettingsResetDone(false);
+    setPortalState((prev) => {
+      const nextMuted = !prev.soundMuted;
+      const next = savePortalPrefs({ soundMuted: nextMuted });
+      return { ...next };
+    });
+  }, []);
 
   const handleRecordResult = useCallback((appId: string, isCorrect: boolean) => {
     const next = recordPortalResult(appId, isCorrect);
@@ -486,6 +521,7 @@ export default function App() {
           portalState={portalState}
           gradeFilter={gradeFilter}
           onGradeFilterChange={setGradeFilter}
+          onLaunchApp={handleLaunchApp}
           onBack={() => {
             setReturnToDaily(false);
             setActiveAppId(null);
@@ -708,10 +744,10 @@ export default function App() {
                   <span aria-hidden="true">{dailySummary.allDoneToday ? '✅' : '🔥'}</span>
                   <span>Denní Hra</span>
                   <span className="daily-header-count">
-                    {dailySummary.totalCount === 0
-                      ? '—'
-                      : dailySummary.allDoneToday
-                        ? 'Splněno'
+                    {dailySummary.allDoneToday
+                      ? 'Splněno'
+                      : dailySummary.totalCount === 0
+                        ? '—'
                         : `${dailySummary.doneCount}/${dailySummary.totalCount}`}
                   </span>
                 </button>
@@ -746,16 +782,20 @@ export default function App() {
                 className={`daily-header-btn mobile${dailySummary.allDoneToday ? ' done' : ''}`}
                 onClick={openDaily}
                 aria-label={
-                  dailySummary.totalCount === 0
-                    ? 'Denní Hra: pro zvolený ročník nejsou žádné úlohy'
-                    : `Denní Hra: ${dailySummary.doneCount} z ${dailySummary.totalCount} splněno`
+                  dailySummary.allDoneToday
+                    ? 'Denní Hra: dnešní úkoly jsou splněny'
+                    : dailySummary.totalCount === 0
+                      ? 'Denní Hra: pro zvolený ročník nejsou žádné úlohy'
+                      : `Denní Hra: ${dailySummary.doneCount} z ${dailySummary.totalCount} splněno`
                 }
               >
                 <span aria-hidden="true">{dailySummary.allDoneToday ? '✅' : '🔥'}</span>
                 <span>
-                  {dailySummary.totalCount === 0
-                    ? '—'
-                    : `${dailySummary.doneCount}/${dailySummary.totalCount}`}
+                  {dailySummary.allDoneToday && dailySummary.totalCount === 0
+                    ? 'Hotovo'
+                    : dailySummary.totalCount === 0
+                      ? '—'
+                      : `${dailySummary.doneCount}/${dailySummary.totalCount}`}
                 </span>
               </button>
             </div>
@@ -823,6 +863,40 @@ export default function App() {
                     A+
                   </button>
                 </div>
+
+                <div className="theme-segmented" role="group" aria-label="Barevný motiv">
+                  {(
+                    [
+                      ['light', '☀️', 'Světlý motiv'],
+                      ['dark', '🌙', 'Tmavý motiv'],
+                      ['system', '💻', 'Podle systému'],
+                    ] as const
+                  ).map(([val, icon, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      className={`theme-seg-btn${themeMode === val ? ' active' : ''}`}
+                      onClick={() => setThemeMode(val)}
+                      aria-pressed={themeMode === val}
+                      title={label}
+                      aria-label={label}
+                    >
+                      <span aria-hidden="true">{icon}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  className={`sidebar-item utility-toggle-btn${soundMuted ? ' muted' : ''}`}
+                  onClick={toggleSoundMuted}
+                  aria-pressed={soundMuted}
+                >
+                  <span>{soundMuted ? '🔇 Zvuk ztlumen' : '🔊 Zvuk zapnut'}</span>
+                  <span className="sidebar-count">{soundMuted ? 'Vyp' : 'Zap'}</span>
+                </button>
+
+                <PWAInstallButton compact />
               </div>
 
               <div className="sidebar-divider" />
@@ -1085,12 +1159,16 @@ export default function App() {
                   <span aria-hidden="true">{dailySummary.allDoneToday ? '✅' : '🔥'}</span>
                   <strong>
                     Denní Hra
-                    {gradeFilter !== 'all' ? ` · ${GRADE_SHORT_LABELS[gradeFilter]}` : ''}
+                    {dailySummary.gradeFilter !== 'all'
+                      ? ` · ${GRADE_SHORT_LABELS[dailySummary.gradeFilter]}`
+                      : ''}
                   </strong>
                   <span className="mobile-daily-progress">
-                    {dailySummary.totalCount === 0
-                      ? '—'
-                      : `${dailySummary.doneCount}/${dailySummary.totalCount}`}
+                    {dailySummary.allDoneToday && dailySummary.totalCount === 0
+                      ? 'Hotovo'
+                      : dailySummary.totalCount === 0
+                        ? '—'
+                        : `${dailySummary.doneCount}/${dailySummary.totalCount}`}
                   </span>
                 </div>
                 <span className="mobile-daily-streak">
@@ -1098,10 +1176,16 @@ export default function App() {
                 </span>
               </div>
               {dailySummary.tasks.length === 0 ? (
-                <div style={{ padding: '0.6rem 0.2rem', fontSize: '0.86rem', color: 'var(--text-muted)' }}>
-                  Pro {gradeFilter === 'all' ? 'tento výběr' : GRADE_LABELS[gradeFilter]} zatím
-                  nejsou žádné úlohy.
-                </div>
+                dailySummary.allDoneToday ? (
+                  <div className="mobile-daily-done-msg">
+                    Dnešní Denní Hra je již splněna. Zítra na tebe bude čekat nová sada úkolů.
+                  </div>
+                ) : (
+                  <div className="mobile-daily-empty">
+                    Pro {gradeFilter === 'all' ? 'tento výběr' : GRADE_LABELS[gradeFilter]} zatím
+                    nejsou žádné úlohy.
+                  </div>
+                )
               ) : (
                 <div className="mobile-daily-rows">
                 {dailySummary.tasks.map((task) => {
@@ -1419,6 +1503,38 @@ export default function App() {
                 </div>
 
                 <div className="mobile-sheet-section">
+                  <div className="mobile-sheet-label">Motiv a zvuk</div>
+                  <div className="theme-segmented mobile-sheet-theme" role="group" aria-label="Barevný motiv">
+                    {(
+                      [
+                        ['light', '☀️ Světlý'],
+                        ['dark', '🌙 Tmavý'],
+                        ['system', '💻 Systém'],
+                      ] as const
+                    ).map(([val, label]) => (
+                      <button
+                        key={val}
+                        type="button"
+                        className={`theme-seg-btn${themeMode === val ? ' active' : ''}`}
+                        onClick={() => setThemeMode(val)}
+                        aria-pressed={themeMode === val}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className={`mobile-sheet-option mobile-sheet-mute-btn${soundMuted ? ' muted' : ''}`}
+                    onClick={toggleSoundMuted}
+                    aria-pressed={soundMuted}
+                  >
+                    {soundMuted ? '🔇 Fanfáry ztlumeny' : '🔊 Fanfáry zapnuty'}
+                  </button>
+                  <PWAInstallButton />
+                </div>
+
+                <div className="mobile-sheet-section">
                   <p className="mobile-sheet-reset-note">
                     Obnoví písmo, zvolené filtry i uložené volby ve cvičeních. Statistiky, Reparát a
                     Denní Hra zůstanou zachovány.
@@ -1488,9 +1604,7 @@ export default function App() {
             {(changelogEntries ?? []).map((item) => (
               <div className="changelog-item" key={item.version}>
                 <strong>{item.version}</strong>{' '}
-                <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                  ({item.date})
-                </span>
+                <span className="changelog-date">({item.date})</span>
                 <ul>
                   {item.changes.map((c, idx) => (
                     <li key={idx}>{c}</li>
@@ -1537,7 +1651,7 @@ export default function App() {
               (<code>localStorage</code> pod klíčem <code>skolni_portal_data_v1</code>):
             </p>
             <ul>
-              <li>zvolenou velikost písma (A-/A+),</li>
+              <li>zvolenou velikost písma (A-/A+), barevný motiv a ztlumení zvuku,</li>
               <li>vybraný předmět, ročník a nastavení jednotlivých cvičení,</li>
               <li>statistiky procvičování (Dnes / Celkové),</li>
               <li>seznam chybných odpovědí pro režim Reparát,</li>
@@ -1637,10 +1751,12 @@ export default function App() {
               Provozovatel: osobní nekomerční vzdělávací projekt – Školní Portál (2026).
               Samostatný kontaktní e-mail bude doplněn před veřejným spuštěním webu.
             </p>
-            <p className="info-meta">Poslední aktualizace: 28. 12. 2026</p>
+            <p className="info-meta">Poslední aktualizace: 29. 12. 2026</p>
           </div>
         </div>
       </div>
+
+      <OfflineIndicator />
     </>
   );
 }

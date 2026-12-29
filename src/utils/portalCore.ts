@@ -54,10 +54,16 @@ export interface PortalMistake {
   ts: number;
 }
 
+export interface DailyCompletedSnapshot {
+  gradeFilter: 'all' | GradeKey;
+  taskIds: string[];
+}
+
 export interface DailyChallengeRecord {
   completedDays: string[];
   bestStreak: number;
   lastCelebratedDay?: string;
+  completedByDay?: Record<string, DailyCompletedSnapshot>;
 }
 
 export interface DailyTaskStatus {
@@ -87,11 +93,32 @@ export interface AppPreference {
   maxResult?: number;
 }
 
+export type ThemeMode = 'light' | 'dark' | 'system';
+
+export interface BadgeItem {
+  id: string;
+  icon: string;
+  title: string;
+  desc: string;
+  earned: boolean;
+  progressText?: string;
+}
+
+export interface WeakSpotItem {
+  app: PortalAppItem;
+  ok: number;
+  err: number;
+  total: number;
+  rate: number;
+}
+
 export interface PortalStorageState {
   scale: number;
   profile: string;
   activeSubject?: SubjectKey;
   gradeFilter?: 'all' | GradeKey;
+  soundMuted?: boolean;
+  theme?: ThemeMode;
   appPrefs?: Record<string, AppPreference>;
   stats: Record<string, Record<string, AppStats>>;
   mistakes: PortalMistake[];
@@ -107,6 +134,25 @@ export const STORAGE_KEY = 'skolni_portal_data_v1';
 export const DAILY_TASK_GOAL = 5;
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.8.0',
+    date: '2026-12-29',
+    changes: [
+      'Přidáno 8 nových cvičení (celkem 54): pro 1. ročník (Sčítání a odčítání do 20, Samohlásky a délka), 2. ročník (Porovnávání čísel do 100, Měkké a tvrdé souhlásky), 9. ročník (Lineární rovnice, Větné členy a souvětí) a kategorii Ostatní (Hrady a zámky ČR, Rekordy a zajímavosti ČR).',
+      'Přidán přepínač ztlumení zvuku (fanfár) a tmavý režim (Světlý / Tmavý / Systém) s ukládáním do prohlížeče.',
+      'Ve Statistikách nově přibyla sekce „Slabá místa“ s tlačítkem Procvičit a sekce „Odznaky a milníky“.',
+      'Sjednoceny klávesové zkratky (1–4, Mezerník, Enter) a nápovědy ovládání napříč kvízy.',
+      'Aplikace je nyní plnohodnotné PWA (instalace na plochu, návod pro iOS, offline režim a indikátor připojení) a náhledový obrázek og-image.jpg byl zmenšen z 350 kB na 27 kB.',
+      'Uklizeny zbylé inline styly do CSS tříd pro jednotný vzhled ve světlém i tmavém režimu.',
+    ],
+  },
+  {
+    version: 'v1.7.6',
+    date: '2026-12-29',
+    changes: [
+      'Dokončená Denní Hra se nyní uzamkne až do konce dne – změna ročníku ji už neresetuje a nadále ukazuje splněnou sadu úkolů i aktivní sérii.',
+    ],
+  },
   {
     version: 'v1.7.5',
     date: '2026-12-29',
@@ -488,6 +534,11 @@ export const GRADE_LABELS: Record<GradeKey, string> = {
 };
 
 export const APPS: PortalAppItem[] = [
+  // 1. a 2. ročník
+  { id: 'math_do_20', subject: 'matematika', grade: '1', title: '🧸 Sčítání a odčítání do 20', desc: 'Základní počítání do 10 i do 20.', url: 'apps/matematika/do-20.html', ready: true },
+  { id: 'cz_samohlasky', subject: 'cestina', grade: '1', title: '🔤 Samohlásky a délka', desc: 'Krátké/dlouhé samohlásky a au/ou.', url: 'apps/cestina/samohlasky.html', ready: true },
+  { id: 'math_porovnani_2', subject: 'matematika', grade: '2', title: '⚖️ Porovnávání čísel do 100', desc: 'Znaménka <, =, > a desítky.', url: 'apps/matematika/porovnani-2.html', ready: true },
+  { id: 'cz_mekke_tvrde', subject: 'cestina', grade: '2', title: '🎯 Měkké a tvrdé souhlásky', desc: 'Doplňování i/í a y/ý.', url: 'apps/cestina/mekke-tvrde.html', ready: true },
   { id: 'math_zlomky', subject: 'matematika', grade: '7', title: '🍕 Zlomky', desc: 'Operace a smíšená čísla.', url: 'apps/matematika/zlomky.html', ready: true },
   { id: 'math_porovnani_zlomku', subject: 'matematika', grade: '7', title: '⚖️ Porovnávání zlomků', desc: 'Znaménka <, >, = a převody.', url: 'apps/matematika/porovnavani-zlomku.html', ready: true },
   { id: 'math_procenta', subject: 'matematika', grade: '7', title: '💯 Procenta a zlomky', desc: 'Procento z čísla a převody.', url: 'apps/matematika/procenta.html', ready: true },
@@ -500,6 +551,7 @@ export const APPS: PortalAppItem[] = [
   { id: 'math_obsah_obvod', subject: 'matematika', grade: '5', title: '📐 Obsah a obvod', desc: 'Čtverec a obdélník.', url: 'apps/matematika/obsah-obvod.html', ready: true },
   { id: 'math_mocniny', subject: 'matematika', grade: '8', title: '²√ Mocniny a odmocniny', desc: '2. a 3. mocniny, odmocniny.', url: 'apps/matematika/mocniny-odmocniny.html', ready: true },
   { id: 'math_rimske', subject: 'matematika', grade: '5', title: '🏛️ Římské číslice', desc: 'Převody římských čísel.', url: 'apps/matematika/rimske.html', ready: true },
+  { id: 'math_rovnice', subject: 'matematika', grade: '9', title: '🧮 Lineární rovnice', desc: 'Rovnice s jednou neznámou x.', url: 'apps/matematika/rovnice.html', ready: true },
   { id: 'cz_vyjmenovana', subject: 'cestina', grade: '3', title: '📖 Vyjmenovaná slova', desc: 'Po všech souhláskách.', url: 'apps/cestina/vyjmenovana-slova.html', ready: true },
   { id: 'cz_u_je', subject: 'cestina', grade: '3', title: '🔤 Ú/Ů a Ě/JE', desc: 'Ú/ů a bě/bje, vě/vje.', url: 'apps/cestina/u-je.html', ready: true },
   { id: 'cz_spodoba', subject: 'cestina', grade: '3', title: '🔊 Spodoba znělosti', desc: 'Souhlásky b/p, d/t, v/f.', url: 'apps/cestina/spodoba.html', ready: true },
@@ -509,8 +561,11 @@ export const APPS: PortalAppItem[] = [
   { id: 'cz_shoda', subject: 'cestina', grade: '5', title: '✅ Shoda podmětu', desc: 'Koncovky -i / -y / -a ve větách.', url: 'apps/cestina/shoda.html', ready: true },
   { id: 'cz_velka_zdvojena', subject: 'cestina', grade: '5', title: '🔠 Velká a zdvojená', desc: 'Velká písmena a předpony.', url: 'apps/cestina/velka-zdvojena.html', ready: true },
   { id: 'cz_carka', subject: 'cestina', grade: '7', title: '✏️ Čárka ve větě', desc: 'Čárky v souvětí a oslovení.', url: 'apps/cestina/carka.html', ready: true },
+  { id: 'cz_vetne_cleny', subject: 'cestina', grade: '9', title: '🧭 Větné členy a souvětí', desc: 'Rozbor vět, druhy VV a poměry.', url: 'apps/cestina/vetne-cleny.html', ready: true },
   { id: 'prv_map', subject: 'prvouka', grade: '4', title: '🗺️ Kraje ČR', desc: 'Kraje a krajská města.', url: 'apps/prvouka/kraje.html', ready: true },
   { id: 'prv_districts', subject: 'prvouka', grade: 'ostatni', title: '🏙️ Okresní města', desc: 'Okresy a okresní města.', url: 'apps/prvouka/okresy.html', ready: true },
+  { id: 'prv_hrady_zamky', subject: 'prvouka', grade: 'ostatni', title: '🏰 Hrady a zámky ČR', desc: 'Nejznámější památky Česka.', url: 'apps/prvouka/hrady-zamky.html', ready: true },
+  { id: 'prv_rekordy_cr', subject: 'prvouka', grade: 'ostatni', title: '🏆 Rekordy a zajímavosti ČR', desc: 'Nejvyšší, největší a nej…', url: 'apps/prvouka/rekordy-cr.html', ready: true },
   // Angličtina
   { id: 'en_slovicka', subject: 'anglictina', grade: '5', title: '🗣️ Slovíčka podle témat', desc: 'Barvy, rodina, jídlo a cestování.', url: 'apps/anglictina/slovicka.html', ready: true },
   { id: 'en_predlozky', subject: 'anglictina', grade: '6', title: '📍 Předložky in / on / at', desc: 'Časové i místní předložky ve větách.', url: 'apps/anglictina/predlozky.html', ready: true },
@@ -731,8 +786,25 @@ export const getDailyChallengeSummary = (
 ): DailyChallengeSummary => {
   const userStats = state.stats[state.profile || 'Žák'] || {};
   const record = state.dailyChallenge || emptyDailyRecord();
-  const effectiveGrade: 'all' | GradeKey = gradeFilterOverride ?? state.gradeFilter ?? 'all';
-  const dailyApps = getDailyTasksForDate(dateKey, effectiveGrade);
+  const completedSet = new Set(record.completedDays || []);
+  const isLockedCompleted = completedSet.has(dateKey);
+  const snapshot = record.completedByDay?.[dateKey];
+
+  let effectiveGrade: 'all' | GradeKey = gradeFilterOverride ?? state.gradeFilter ?? 'all';
+  let dailyApps: PortalAppItem[];
+  if (isLockedCompleted && snapshot) {
+    const lockedApps = snapshot.taskIds
+      .map((id) => APPS.find((a) => a.id === id))
+      .filter((a): a is PortalAppItem => Boolean(a));
+    if (lockedApps.length > 0) {
+      effectiveGrade = snapshot.gradeFilter;
+      dailyApps = lockedApps;
+    } else {
+      dailyApps = getDailyTasksForDate(dateKey, effectiveGrade);
+    }
+  } else {
+    dailyApps = getDailyTasksForDate(dateKey, effectiveGrade);
+  }
 
   const tasks: DailyTaskStatus[] = dailyApps.map((app) => {
     const bucket = userStats[app.id]?.daily?.[dateKey];
@@ -747,8 +819,7 @@ export const getDailyChallengeSummary = (
   });
 
   const doneCount = tasks.filter((t) => t.done).length;
-  const allDoneToday = tasks.length > 0 && doneCount === tasks.length;
-  const completedSet = new Set(record.completedDays || []);
+  const allDoneToday = isLockedCompleted || (tasks.length > 0 && doneCount === tasks.length);
   if (allDoneToday && dateKey === getTodayKey()) {
     completedSet.add(dateKey);
   }
@@ -827,6 +898,32 @@ const sanitizeAppPrefs = (raw: unknown): Record<string, AppPreference> => {
   return result;
 };
 
+const sanitizeCompletedByDay = (
+  raw: unknown
+): Record<string, DailyCompletedSnapshot> | undefined => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const result: Record<string, DailyCompletedSnapshot> = {};
+  Object.entries(raw as Record<string, unknown>).forEach(([dayKey, val]) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dayKey)) return;
+    if (!val || typeof val !== 'object' || Array.isArray(val)) return;
+    const obj = val as Record<string, unknown>;
+    if (
+      typeof obj.gradeFilter === 'string' &&
+      VALID_GRADE_KEYS.has(obj.gradeFilter as 'all' | GradeKey) &&
+      Array.isArray(obj.taskIds)
+    ) {
+      const taskIds = obj.taskIds.filter((id): id is string => typeof id === 'string');
+      if (taskIds.length > 0) {
+        result[dayKey] = {
+          gradeFilter: obj.gradeFilter as 'all' | GradeKey,
+          taskIds,
+        };
+      }
+    }
+  });
+  return Object.keys(result).length > 0 ? result : undefined;
+};
+
 export const loadPortalState = (): PortalStorageState => {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -842,6 +939,7 @@ export const loadPortalState = (): PortalStorageState => {
               bestStreak: typeof dc.bestStreak === 'number' ? dc.bestStreak : 0,
               lastCelebratedDay:
                 typeof dc.lastCelebratedDay === 'string' ? dc.lastCelebratedDay : undefined,
+              completedByDay: sanitizeCompletedByDay(dc.completedByDay),
             }
           : emptyDailyRecord();
 
@@ -854,11 +952,19 @@ export const loadPortalState = (): PortalStorageState => {
           ? (parsed.gradeFilter as 'all' | GradeKey)
           : 'all';
 
+      const soundMuted = typeof parsed.soundMuted === 'boolean' ? parsed.soundMuted : false;
+      const theme: ThemeMode =
+        parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system'
+          ? parsed.theme
+          : 'system';
+
       return {
         scale: typeof parsed.scale === 'number' ? parsed.scale : 100,
         profile: typeof parsed.profile === 'string' ? parsed.profile : 'Žák',
         activeSubject,
         gradeFilter,
+        soundMuted,
+        theme,
         appPrefs: sanitizeAppPrefs(parsed.appPrefs),
         stats: parsed.stats && typeof parsed.stats === 'object' ? parsed.stats : {},
         mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : [],
@@ -873,6 +979,8 @@ export const loadPortalState = (): PortalStorageState => {
     profile: 'Žák',
     activeSubject: 'all',
     gradeFilter: 'all',
+    soundMuted: false,
+    theme: 'system',
     appPrefs: {},
     stats: {},
     mistakes: [],
@@ -913,18 +1021,31 @@ export const recordPortalResult = (appId: string, isCorrect: boolean) => {
   state.stats[user][appId].total[field] += 1;
   state.stats[user][appId].daily[today][field] += 1;
 
-  // Automatically award daily challenge point once all 3 daily tasks reach 5 answers today
+  // Automatically award and lock daily challenge point once all daily tasks reach 5 answers today
+  const dc = state.dailyChallenge || emptyDailyRecord();
+  const alreadyCompletedToday = (dc.completedDays || []).includes(today);
   const summary = getDailyChallengeSummary(state, today);
-  if (summary.allDoneToday) {
-    const dc = state.dailyChallenge || emptyDailyRecord();
+  if (summary.allDoneToday && !alreadyCompletedToday) {
     const days = new Set(dc.completedDays || []);
     days.add(today);
     const updatedDays = Array.from(days).sort();
     const best = Math.max(dc.bestStreak || 0, computeLongestStreak(updatedDays));
+
+    const cutoff = shiftDateKey(today, -14);
+    const completedByDay: Record<string, DailyCompletedSnapshot> = {};
+    Object.entries(dc.completedByDay || {}).forEach(([k, v]) => {
+      if (k >= cutoff) completedByDay[k] = v;
+    });
+    completedByDay[today] = {
+      gradeFilter: state.gradeFilter || 'all',
+      taskIds: summary.tasks.map((t) => t.app.id),
+    };
+
     state.dailyChallenge = {
       ...dc,
       completedDays: updatedDays,
       bestStreak: best,
+      completedByDay,
     };
   }
 
@@ -998,6 +1119,8 @@ export const savePortalPrefs = (patch: {
   scale?: number;
   activeSubject?: SubjectKey;
   gradeFilter?: 'all' | GradeKey;
+  soundMuted?: boolean;
+  theme?: ThemeMode;
 }): PortalStorageState => {
   const state = loadPortalState();
   if (typeof patch.scale === 'number') state.scale = clampScale(patch.scale);
@@ -1007,8 +1130,33 @@ export const savePortalPrefs = (patch: {
   if (patch.gradeFilter && VALID_GRADE_KEYS.has(patch.gradeFilter)) {
     state.gradeFilter = patch.gradeFilter;
   }
+  if (typeof patch.soundMuted === 'boolean') state.soundMuted = patch.soundMuted;
+  if (patch.theme === 'light' || patch.theme === 'dark' || patch.theme === 'system') {
+    state.theme = patch.theme;
+  }
   savePortalState(state);
   return state;
+};
+
+export const resolveIsDark = (theme: ThemeMode = 'system'): boolean => {
+  if (theme === 'dark') return true;
+  if (theme === 'light') return false;
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  return false;
+};
+
+export const applyDocumentTheme = (theme: ThemeMode = 'system'): boolean => {
+  const isDark = resolveIsDark(theme);
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', isDark ? '#0F172A' : '#2563EB');
+    }
+  }
+  return isDark;
 };
 
 export const resetPortalSettings = (): PortalStorageState => {
@@ -1016,6 +1164,8 @@ export const resetPortalSettings = (): PortalStorageState => {
   state.scale = 100;
   state.activeSubject = 'all';
   state.gradeFilter = 'all';
+  state.soundMuted = false;
+  state.theme = 'system';
   state.appPrefs = {};
   savePortalState(state);
   return state;
@@ -1032,11 +1182,161 @@ export const resetAllPortalData = (): PortalStorageState => {
     profile: 'Žák',
     activeSubject: 'all',
     gradeFilter: 'all',
+    soundMuted: false,
+    theme: 'system',
     appPrefs: {},
     stats: {},
     mistakes: [],
     dailyChallenge: emptyDailyRecord(),
   };
+};
+
+export const getWeakSpots = (
+  state: PortalStorageState,
+  gradeFilter: 'all' | GradeKey = 'all',
+  limit = 3
+): WeakSpotItem[] => {
+  const userStats = state.stats[state.profile || 'Žák'] || {};
+  const spots: WeakSpotItem[] = [];
+  for (const app of APPS) {
+    if (!app.ready) continue;
+    if (gradeFilter !== 'all' && app.grade !== gradeFilter) continue;
+    const s = userStats[app.id];
+    if (!s) continue;
+    const total = s.total.ok + s.total.err;
+    if (total < 3 || s.total.err === 0) continue;
+    const rate = Math.round((s.total.ok / total) * 100);
+    if (rate >= 90) continue;
+    spots.push({ app, ok: s.total.ok, err: s.total.err, total, rate });
+  }
+  return spots
+    .sort((a, b) => a.rate - b.rate || b.err - a.err)
+    .slice(0, limit);
+};
+
+export const getEarnedBadges = (
+  state: PortalStorageState,
+  dailySummary: DailyChallengeSummary
+): BadgeItem[] => {
+  const userStats = state.stats[state.profile || 'Žák'] || {};
+  let totalAnswers = 0;
+  let perfectApps = 0;
+  const practicedSubjects = new Set<string>();
+  const practicedApps = new Set<string>();
+
+  for (const app of APPS) {
+    const s = userStats[app.id];
+    if (!s) continue;
+    const tot = s.total.ok + s.total.err;
+    if (tot > 0) {
+      totalAnswers += tot;
+      practicedSubjects.add(app.subject);
+      practicedApps.add(app.id);
+      if (tot >= 10 && s.total.err === 0) perfectApps += 1;
+    }
+  }
+
+  const bestStreak = dailySummary.bestStreak;
+  const completedDays = dailySummary.totalCompletedDays;
+
+  return [
+    {
+      id: 'first_step',
+      icon: '🌱',
+      title: 'První krok',
+      desc: 'Odešli první odpověď',
+      earned: totalAnswers >= 1,
+      progressText: totalAnswers >= 1 ? 'Splněno' : '0 / 1',
+    },
+    {
+      id: 'answers_50',
+      icon: '✍️',
+      title: 'Pilný žák',
+      desc: '50 celkových odpovědí',
+      earned: totalAnswers >= 50,
+      progressText: `${Math.min(50, totalAnswers)} / 50`,
+    },
+    {
+      id: 'answers_200',
+      icon: '🎯',
+      title: 'Mistr tréninku',
+      desc: '200 celkových odpovědí',
+      earned: totalAnswers >= 200,
+      progressText: `${Math.min(200, totalAnswers)} / 200`,
+    },
+    {
+      id: 'answers_500',
+      icon: '👑',
+      title: 'Školní legenda',
+      desc: '500 celkových odpovědí',
+      earned: totalAnswers >= 500,
+      progressText: `${Math.min(500, totalAnswers)} / 500`,
+    },
+    {
+      id: 'daily_1',
+      icon: '🔥',
+      title: 'Denní start',
+      desc: 'Splň 1. Denní Hru',
+      earned: completedDays >= 1,
+      progressText: `${Math.min(1, completedDays)} / 1`,
+    },
+    {
+      id: 'streak_3',
+      icon: '🥉',
+      title: 'Série 3 dny',
+      desc: '3 dny v řadě bez pauzy',
+      earned: bestStreak >= 3,
+      progressText: `${Math.min(3, bestStreak)} / 3`,
+    },
+    {
+      id: 'streak_7',
+      icon: '🥈',
+      title: 'Série 7 dní',
+      desc: 'Celý týden v řadě',
+      earned: bestStreak >= 7,
+      progressText: `${Math.min(7, bestStreak)} / 7`,
+    },
+    {
+      id: 'streak_30',
+      icon: '🥇',
+      title: 'Série 30 dní',
+      desc: 'Měsíc pravidelného učení',
+      earned: bestStreak >= 30,
+      progressText: `${Math.min(30, bestStreak)} / 30`,
+    },
+    {
+      id: 'polymath_5',
+      icon: '📚',
+      title: 'Všestranný',
+      desc: 'Procvič 5 různých předmětů',
+      earned: practicedSubjects.size >= 5,
+      progressText: `${Math.min(5, practicedSubjects.size)} / 5`,
+    },
+    {
+      id: 'polymath_10',
+      icon: '🌍',
+      title: 'Všeználek',
+      desc: 'Procvič všech 10 předmětů',
+      earned: practicedSubjects.size >= 10,
+      progressText: `${Math.min(10, practicedSubjects.size)} / 10`,
+    },
+    {
+      id: 'explorer_10',
+      icon: '🧭',
+      title: 'Průzkumník',
+      desc: 'Vyzkoušej 10 různých her',
+      earned: practicedApps.size >= 10,
+      progressText: `${Math.min(10, practicedApps.size)} / 10`,
+    },
+    {
+      id: 'flawless',
+      icon: '💎',
+      title: 'Bez jediné chyby',
+      desc: 'Aspoň 10 odpovědí ve hře se 100 %',
+      earned: perfectApps >= 1,
+      progressText: perfectApps >= 1 ? 'Splněno' : '0 / 1',
+    },
+  ];
 };
 
 export const getSummaryStats = (
@@ -1134,7 +1434,16 @@ const playFanfareSequence = (
   }
 };
 
+export const isSoundMuted = (): boolean => {
+  try {
+    return Boolean(loadPortalState().soundMuted);
+  } catch {
+    return false;
+  }
+};
+
 export const playFanfare = () => {
+  if (isSoundMuted()) return;
   if (Date.now() < fanfareBusyUntil) return;
   const notes: FanfareNote[] = [
     { freq: 523.25, start: 0.0, dur: 0.2, gain: 0.16, type: 'sawtooth' },
@@ -1157,6 +1466,7 @@ export const playFanfare = () => {
 };
 
 export const playDailyFanfare = () => {
+  if (isSoundMuted()) return;
   const trigger = () => {
     pendingDailyTimer = null;
     // Slavnostnější fanfára v D dur s basovým základem, triolovým náběhem a jiskřivým finále

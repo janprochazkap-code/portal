@@ -364,7 +364,7 @@ export function ArithmeticDrillApp({
   return (
     <>
       <header className="header-top">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+        <div className="header-brand-row">
           <button type="button" className="brand" onClick={onBack}>
             ← Domů
           </button>
@@ -514,6 +514,10 @@ export function ArithmeticDrillApp({
                   {feedback.text}
                 </div>
               )}
+
+              <div className="kb-tip">
+                Tip: <strong>Enter</strong> ověří odpověď a posune na další příklad.
+              </div>
             </div>
           )}
 
@@ -535,7 +539,7 @@ export function ArithmeticDrillApp({
                 <div className="summary-score">
                   {correctCount} / {total} ({pct} %)
                 </div>
-                <p style={{ color: 'var(--text-muted)' }}>{verdict}</p>
+                <p className="muted-text">{verdict}</p>
               </div>
               <div className="summary-list">
                 {results.map((r, i) => (
@@ -545,7 +549,7 @@ export function ArithmeticDrillApp({
                         {i + 1}. {r.q.a} {r.q.symbol} {r.q.b} = {r.q.ans}
                       </strong>
                       {!r.isCorrect && (
-                        <div style={{ color: 'var(--error)', fontSize: '0.82rem' }}>
+                        <div className="summary-wrong">
                           Tvoje odpověď: {r.chosen}
                         </div>
                       )}

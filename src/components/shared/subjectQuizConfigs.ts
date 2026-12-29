@@ -23,6 +23,7 @@ import {
   FYZ_UNITS_ITEMS,
   INF_SECURITY_ITEMS,
 } from '../../data/scienceItData';
+import { CR_CASTLES_ITEMS, CR_RECORDS_ITEMS } from '../../data/extraGradesData';
 import { SubjectQuizConfig } from './SubjectQuizApp';
 
 const baseLog = (desc: string) => [
@@ -363,5 +364,40 @@ export const SUBJECT_QUIZ_CONFIGS: Record<string, SubjectQuizConfig> = {
     choiceLayout: 'stack',
     perfectMsg: 'Výborně! Na internetu se umíš bezpečně chránit.',
     changelog: baseLog('Nové cvičení na hesla, 2FA, phishing, zálohování, GDPR a autorská práva.'),
+  },
+  // Ostatní – zajímavosti ČR
+  prv_hrady_zamky: {
+    appId: 'prv_hrady_zamky',
+    title: '🏰 Hrady a zámky ČR',
+    unitLabel: 'otázek',
+    itemNoun: 'Otázka',
+    nextLabel: 'Další otázka',
+    ariaCategoryLabel: 'Typ památky',
+    categories: [
+      { key: 'all', label: 'Vše' },
+      { key: 'hrady', label: 'Hrady' },
+      { key: 'zamky', label: 'Zámky' },
+    ],
+    items: CR_CASTLES_ITEMS,
+    choiceLayout: 'grid',
+    perfectMsg: 'Skvěle! V českých hradech a zámcích se vyznáš na jedničku.',
+    changelog: [{ version: 'v1.0.0', date: '2026-12-29', changes: ['Nový kvíz o nejznámějších hradech a zámcích České republiky.'] }],
+  },
+  prv_rekordy_cr: {
+    appId: 'prv_rekordy_cr',
+    title: '🏆 Rekordy a zajímavosti ČR',
+    unitLabel: 'otázek',
+    itemNoun: 'Otázka',
+    nextLabel: 'Další otázka',
+    ariaCategoryLabel: 'Téma',
+    categories: [
+      { key: 'all', label: 'Vše' },
+      { key: 'priroda', label: 'Příroda a nej' },
+      { key: 'mesta', label: 'Města a památky' },
+    ],
+    items: CR_RECORDS_ITEMS,
+    choiceLayout: 'grid',
+    perfectMsg: 'Výborně! Všechny rekordy a zajímavosti Česka máš správně.',
+    changelog: [{ version: 'v1.0.0', date: '2026-12-29', changes: ['Nový kvíz o nejvyšších, největších a nejznámějších místech České republiky.'] }],
   },
 };

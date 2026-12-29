@@ -202,6 +202,17 @@ for (let k = 0; k < 10000; k += 1) {
 }
 console.log('OK: Jednotky a převody (10 000 náhodných vzorků)');
 
+// 6. Audit extraGradesData.ts (v1.8.0 new exercises)
+const extraText = read('src/data/extraGradesData.ts');
+assert(!extraText.includes('**'), 'Markdown ** found in extraGradesData.ts');
+for (const m of extraText.matchAll(/before:\s*'([^']*)',\s*after:\s*'([^']*)',[^}]*?ans:\s*'([^']+)'/g)) {
+  const full = `${m[1]}${m[3]}${m[2]}`;
+  assert(!/(.)\1\1/i.test(full), `Triple letter in extraGradesData.ts: ${m[1]}[${m[3]}]${m[2]} => ${full}`);
+}
+const extraCount = (extraText.match(/reparatPrompt:/g) || []).length;
+assert(extraCount >= 90, `Expected >= 90 items in extraGradesData.ts, got ${extraCount}`);
+console.log(`OK: extraGradesData.ts (${extraCount} položek)`);
+
 if (failures > 0) {
   console.error(`\nAudit failed with ${failures} error(s).`);
   process.exit(1);

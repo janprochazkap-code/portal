@@ -3086,3 +3086,504 @@ a:focus-visible {
     font-size: 0.64rem;
   }
 }
+
+/* ===========================
+   Pomocné třídy (náhrada inline stylů)
+   =========================== */
+.header-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.muted-text {
+  color: var(--text-muted);
+}
+
+.summary-sub {
+  font-size: 0.9rem;
+}
+
+.summary-meta {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.summary-wrong {
+  color: var(--error);
+  font-size: 0.82rem;
+}
+
+.stats-heading-flush {
+  margin-bottom: 0;
+}
+
+.stats-heading-tight {
+  margin-bottom: 0.15rem;
+}
+
+.stats-daily-header {
+  margin-top: 1.25rem;
+  margin-bottom: 0.65rem;
+}
+
+.changelog-date {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.mobile-daily-empty {
+  padding: 0.6rem 0.85rem;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.mobile-daily-done-msg {
+  padding: 0.6rem 0.85rem;
+  font-size: 0.86rem;
+  color: var(--success);
+  font-weight: 600;
+}
+
+/* ===========================
+   Motiv (tmavý režim) a ztlumení zvuku
+   =========================== */
+.theme-segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.theme-seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0.42rem 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.theme-seg-btn + .theme-seg-btn {
+  border-left: 1px solid var(--border);
+}
+
+.theme-seg-btn:hover {
+  color: var(--text);
+  background: var(--border);
+}
+
+.theme-seg-btn.active {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.mobile-sheet-theme .theme-seg-btn {
+  min-height: 44px;
+  font-size: 0.84rem;
+}
+
+.mobile-sheet-mute-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.utility-toggle-btn {
+  border-color: var(--border);
+  background: var(--bg);
+}
+
+/* ===========================
+   Odznaky a milníky
+   =========================== */
+.badges-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+  gap: 0.7rem;
+}
+
+.badge-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.72rem 0.8rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.badge-card.earned {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.badge-card.locked {
+  opacity: 0.62;
+}
+
+.badge-icon {
+  font-size: 1.45rem;
+  line-height: 1.1;
+  flex-shrink: 0;
+  filter: grayscale(0);
+}
+
+.badge-card.locked .badge-icon {
+  filter: grayscale(1);
+}
+
+.badge-body {
+  min-width: 0;
+}
+
+.badge-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.25;
+}
+
+.badge-desc {
+  font-size: 0.77rem;
+  color: var(--text-muted);
+  margin-top: 0.12rem;
+  line-height: 1.3;
+}
+
+.badge-progress {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--primary);
+  margin-top: 0.28rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.badge-card.locked .badge-progress {
+  color: var(--text-muted);
+}
+
+/* ===========================
+   Slabá místa k procvičení
+   =========================== */
+.weak-spots-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.weak-spot-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.72rem 0.85rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  flex-wrap: wrap;
+}
+
+.weak-spot-icon {
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 0.55rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.weak-spot-info {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.weak-spot-title {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.weak-spot-meta {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-top: 0.1rem;
+}
+
+.weak-spot-rate {
+  color: var(--error);
+  font-variant-numeric: tabular-nums;
+}
+
+.weak-spot-btn {
+  padding: 0.42rem 0.9rem;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+/* ===========================
+   PWA instalace a offline stav
+   =========================== */
+.pwa-install-btn {
+  justify-content: flex-start !important;
+  border-color: var(--primary) !important;
+  background: var(--primary-soft) !important;
+  color: var(--primary) !important;
+}
+
+.pwa-install-btn-inline {
+  width: 100%;
+  min-height: 44px;
+  gap: 0.45rem;
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.pwa-install-icon {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.pwa-ios-modal {
+  max-width: 26rem;
+}
+
+.pwa-ios-steps {
+  margin: 0.25rem 0 0.75rem 1.25rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.pwa-ios-steps li + li {
+  margin-top: 0.45rem;
+}
+
+.offline-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 80;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.6rem 1rem;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 0.84rem;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
+  max-width: calc(100vw - 2rem);
+  white-space: nowrap;
+}
+
+.offline-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: #F59E0B;
+  flex-shrink: 0;
+}
+
+@media (max-width: 959px) {
+  .offline-toast {
+    bottom: calc(4.4rem + env(safe-area-inset-bottom));
+    font-size: 0.78rem;
+  }
+}
+
+/* ===========================
+   Tmavý režim (data-theme="dark")
+   =========================== */
+[data-theme="dark"] {
+  --bg: #0F172A;
+  --surface: #1E293B;
+  --border: #334155;
+  --text: #F1F5F9;
+  --text-muted: #94A3B8;
+  --primary: #60A5FA;
+  --primary-soft: rgba(59, 130, 246, 0.18);
+  --success: #4ADE80;
+  --success-bg: rgba(34, 197, 94, 0.18);
+  --error: #F87171;
+  --error-bg: rgba(239, 68, 68, 0.18);
+  --shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+
+[data-theme="dark"] .btn-primary,
+[data-theme="dark"] .opt-btn.active,
+[data-theme="dark"] .cons-btn.active,
+[data-theme="dark"] .len-btn.active,
+[data-theme="dark"] .mode-btn.active,
+[data-theme="dark"] .mobile-grade-btn.active,
+[data-theme="dark"] .mobile-sheet-option.active {
+  background: #2563EB;
+  border-color: #2563EB;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .portal-mobile-header {
+  background: rgba(15, 23, 42, 0.92);
+}
+
+[data-theme="dark"] .mobile-bottom-nav {
+  background: rgba(15, 23, 42, 0.94);
+}
+
+[data-theme="dark"] .modal-backdrop,
+[data-theme="dark"] .mobile-sheet-backdrop {
+  background: rgba(2, 6, 23, 0.72);
+}
+
+[data-theme="dark"] .daily-header-btn {
+  background: rgba(217, 119, 6, 0.22);
+  border-color: #F59E0B;
+  color: #FDE68A;
+}
+
+[data-theme="dark"] .daily-header-btn:hover {
+  background: rgba(217, 119, 6, 0.34);
+}
+
+[data-theme="dark"] .daily-header-btn.done {
+  background: rgba(22, 163, 74, 0.22);
+  border-color: #4ADE80;
+  color: #BBF7D0;
+}
+
+[data-theme="dark"] .daily-header-btn.done:hover {
+  background: rgba(22, 163, 74, 0.34);
+}
+
+[data-theme="dark"] .daily-header-count {
+  border-left-color: rgba(253, 230, 138, 0.35);
+}
+
+[data-theme="dark"] .daily-header-btn.done .daily-header-count {
+  border-left-color: rgba(187, 247, 208, 0.35);
+}
+
+[data-theme="dark"] .mobile-daily-card {
+  background: rgba(120, 53, 15, 0.28);
+  border-color: #D97706;
+}
+
+[data-theme="dark"] .mobile-daily-card.done {
+  background: rgba(20, 83, 45, 0.32);
+  border-color: #22C55E;
+}
+
+[data-theme="dark"] .mobile-daily-title {
+  color: #FDE68A;
+}
+
+[data-theme="dark"] .mobile-daily-card.done .mobile-daily-title {
+  color: #BBF7D0;
+}
+
+[data-theme="dark"] .mobile-daily-streak,
+[data-theme="dark"] .mobile-daily-row-count,
+[data-theme="dark"] .daily-progress-text {
+  color: #FCD34D;
+}
+
+[data-theme="dark"] .mobile-daily-card.done .mobile-daily-streak,
+[data-theme="dark"] .mobile-daily-row-count.done,
+[data-theme="dark"] .daily-progress-text.done {
+  color: #4ADE80;
+}
+
+[data-theme="dark"] .mobile-daily-row:active {
+  background: rgba(217, 119, 6, 0.16);
+}
+
+[data-theme="dark"] .mobile-daily-icon {
+  border-color: rgba(245, 158, 11, 0.4);
+}
+
+[data-theme="dark"] .mobile-daily-row.done .mobile-daily-icon {
+  border-color: rgba(74, 222, 128, 0.5);
+}
+
+[data-theme="dark"] .daily-kpi-done,
+[data-theme="dark"] .daily-task-card.done {
+  background: rgba(20, 83, 45, 0.28);
+  border-color: #22C55E;
+}
+
+[data-theme="dark"] .daily-task-num {
+  background: rgba(217, 119, 6, 0.28);
+  color: #FDE68A;
+}
+
+[data-theme="dark"] .daily-task-card.done .daily-task-num {
+  background: #16A34A;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .reparat-card:not(.clean),
+[data-theme="dark"] .mobile-reparat-banner {
+  background: rgba(127, 29, 29, 0.32);
+  border-color: #EF4444;
+}
+
+[data-theme="dark"] .mobile-reparat-icon {
+  background: rgba(239, 68, 68, 0.25);
+}
+
+[data-theme="dark"] .feedback.ok {
+  border-color: rgba(74, 222, 128, 0.45);
+}
+
+[data-theme="dark"] .feedback.err {
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+[data-theme="dark"] .fanfare-banner {
+  background: linear-gradient(135deg, rgba(120, 53, 15, 0.58) 0%, rgba(146, 64, 14, 0.5) 45%, rgba(30, 58, 138, 0.58) 100%);
+  border-color: #F59E0B;
+}
+
+[data-theme="dark"] .fanfare-title {
+  color: #FEF3C7;
+}
+
+[data-theme="dark"] .fanfare-sub {
+  color: #FDE68A;
+}
+
+[data-theme="dark"] .badge-card.earned {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: #3B82F6;
+}
+
+[data-theme="dark"] .offline-toast {
+  background: #F1F5F9;
+  color: #0F172A;
+}
+
+[data-theme="dark"] .clock-svg {
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45));
+}
+
+[data-theme="dark"] .flag-svg {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+

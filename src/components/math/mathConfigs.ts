@@ -720,6 +720,148 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
       };
     },
   },
+
+  math_do_20: {
+    appId: 'math_do_20',
+    title: '🧸 Sčítání a odčítání do 20',
+    modes: [
+      { value: 'mix', label: 'Mix (+ i −)' },
+      { value: 'do10', label: 'Do 10' },
+      { value: 'do20', label: 'Do 20' },
+    ],
+    lengths: [5, 10, 15],
+    kbTip: 'Napiš výsledek a stiskni Enter.',
+    placeholder: 'Výsledek',
+    changelog: [
+      {
+        version: 'v1.0.0',
+        date: '2026-12-29',
+        changes: ['Nové cvičení pro 1. ročník: sčítání a odčítání do 10 a do 20.'],
+      },
+    ],
+    generateItem: (mode) => {
+      const maxVal = mode === 'do10' ? 10 : 20;
+      const isAdd = mode === 'do10' ? randInt(0, 1) === 0 : randInt(0, 1) === 0;
+      if (isAdd) {
+        const a = randInt(1, maxVal - 1);
+        const b = randInt(1, maxVal - a);
+        const ans = a + b;
+        return {
+          subtitle: 'Vypočítej součet:',
+          prompt: `${a} + ${b} = ?`,
+          answer: String(ans),
+          hint: 'Začni u většího čísla a postupně připočítej menší.',
+          explain: `${a} + ${b} = ${ans}.`,
+        };
+      }
+      const a = randInt(2, maxVal);
+      const b = randInt(1, a - 1);
+      const ans = a - b;
+      return {
+        subtitle: 'Vypočítej rozdíl:',
+        prompt: `${a} − ${b} = ?`,
+        answer: String(ans),
+        hint: 'Zkus si dopočítat od menšího čísla k většímu.',
+        explain: `${a} − ${b} = ${ans}.`,
+      };
+    },
+  },
+
+  math_porovnani_2: {
+    appId: 'math_porovnani_2',
+    title: '⚖️ Porovnávání čísel do 100',
+    modes: [
+      { value: 'mix', label: 'Do 100' },
+      { value: 'do20', label: 'Do 20' },
+      { value: 'do100', label: 'Desítky a jednotky' },
+    ],
+    lengths: [5, 10, 15],
+    kbTip: 'Vyber znaménko (<, =, >) myší nebo klávesami 1–3.',
+    placeholder: '',
+    changelog: [
+      {
+        version: 'v1.0.0',
+        date: '2026-12-29',
+        changes: ['Nové cvičení pro 2. ročník: porovnávání čísel do 20 a do 100 pomocí <, =, >.'],
+      },
+    ],
+    generateItem: (mode) => {
+      const maxVal = mode === 'do20' ? 20 : 99;
+      let a = randInt(1, maxVal);
+      let b = randInt(1, maxVal);
+      if (mode === 'do100' && randInt(0, 2) === 0) {
+        const tens = randInt(1, 9);
+        const ones = randInt(0, 9);
+        a = tens * 10 + ones;
+        b = ones * 10 + tens;
+      } else if (randInt(0, 6) === 0) {
+        b = a;
+      }
+      const ans = a < b ? '<' : a > b ? '>' : '=';
+      return {
+        subtitle: 'Vyber správné znaménko:',
+        prompt: `${a}  ☐  ${b}`,
+        answer: ans,
+        options: ['<', '=', '>'],
+        compareMode: 'text-ci',
+        hint: 'Nejdřív porovnej počet desítek; pokud je stejný, porovnej jednotky.',
+        explain:
+          ans === '='
+            ? `Obě čísla jsou stejná: ${a} = ${b}.`
+            : `${a} ${ans} ${b}, protože ${a < b ? `${a} je menší než ${b}` : `${a} je větší než ${b}`}.`,
+      };
+    },
+  },
+
+  math_rovnice: {
+    appId: 'math_rovnice',
+    title: '🧮 Lineární rovnice',
+    modes: [
+      { value: 'mix', label: 'Mix' },
+      { value: 'zaklad', label: 'Základní (ax + b = c)' },
+      { value: 'obe_strany', label: 'Neznámá na obou stranách' },
+    ],
+    lengths: [5, 10, 15],
+    kbTip: 'Napiš hodnotu x (i zápornou) a stiskni Enter.',
+    placeholder: 'x = ?',
+    changelog: [
+      {
+        version: 'v1.0.0',
+        date: '2026-12-29',
+        changes: ['Nové cvičení pro 9. ročník: lineární rovnice s jednou neznámou s celočíselným řešením.'],
+      },
+    ],
+    generateItem: (mode) => {
+      const useBoth = mode === 'obe_strany' || (mode === 'mix' && randInt(0, 1) === 1);
+      const x = randInt(-8, 10);
+      if (!useBoth) {
+        const a = randInt(2, 7) * (randInt(0, 3) === 0 ? -1 : 1);
+        const b = randInt(-15, 15);
+        const c = a * x + b;
+        const bStr = b === 0 ? '' : b > 0 ? ` + ${b}` : ` − ${Math.abs(b)}`;
+        return {
+          subtitle: 'Vyřeš rovnici pro x:',
+          prompt: `${a}x${bStr} = ${c}`,
+          answer: String(x),
+          hint: 'Převeď číslo bez x na pravou stranu (s opačným znaménkem) a potom vyděl koeficientem u x.',
+          explain: `${a}x = ${c - b}, tedy x = ${c - b} / (${a}) = ${x}.`,
+        };
+      }
+      const a = randInt(3, 8);
+      const d = randInt(1, a - 1);
+      const b = randInt(-10, 10);
+      const e = (a - d) * x + b;
+      const bStr = b === 0 ? '' : b > 0 ? ` + ${b}` : ` − ${Math.abs(b)}`;
+      const eStr = e === 0 ? '' : e > 0 ? ` + ${e}` : ` − ${Math.abs(e)}`;
+      return {
+        subtitle: 'Vyřeš rovnici pro x:',
+        prompt: `${a}x${bStr} = ${d === 1 ? 'x' : `${d}x`}${eStr}`,
+        answer: String(x),
+        hint: 'Převeď členy s x na levou stranu a ostatní čísla na pravou stranu.',
+        explain: `(${a} − ${d})x = ${e - b} ⇒ ${a - d}x = ${e - b} ⇒ x = ${x}.`,
+      };
+    },
+  },
 };
 
 export const ARITHMETIC_DRILL_CONFIGS: Record<string, ArithmeticDrillConfig> = {

@@ -214,8 +214,11 @@ export function SubjectQuizApp({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (modalOpen) return;
-      if (e.key === 'Enter' && !e.repeat) {
-        if (finished) {
+      const isAdvanceKey =
+        (e.key === 'Enter' || (e.key === ' ' && !(e.target instanceof HTMLButtonElement))) &&
+        !e.repeat;
+      if (isAdvanceKey) {
+        if (finished && e.key === 'Enter') {
           e.preventDefault();
           startSession();
         } else if (answered) {
@@ -250,7 +253,7 @@ export function SubjectQuizApp({
   return (
     <>
       <header className="header-top">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+        <div className="header-brand-row">
           <button type="button" className="brand" onClick={onBack}>
             ← Domů
           </button>
@@ -390,9 +393,10 @@ export function SubjectQuizApp({
               )}
 
               <div className="kb-tip">
-                Tip: Můžeš používat i klávesy{' '}
-                <strong>1–{Math.min(4, Math.max(2, currentChoices.length))}</strong> pro výběr
-                odpovědi a <strong>Enter</strong> pro další úlohu.
+                Tip: Klávesy{' '}
+                <strong>1–{Math.min(4, Math.max(2, currentChoices.length))}</strong> vybírají
+                odpověď, <strong>Enter</strong> nebo <strong>Mezerník</strong> posouvá na další
+                úlohu.
               </div>
             </div>
           ) : (
@@ -413,7 +417,7 @@ export function SubjectQuizApp({
                 <div className="summary-score">
                   {correctCount} / {total} ({pct} %)
                 </div>
-                <p style={{ color: 'var(--text-muted)' }}>
+                <p className="muted-text">
                   {pct === 100
                     ? config.perfectMsg
                     : pct >= 70
@@ -430,7 +434,7 @@ export function SubjectQuizApp({
                         {idx + 1}. {r.item.reparatPrompt} → {r.item.ans}
                       </strong>
                       {!r.isCorrect && (
-                        <div style={{ color: 'var(--error)', fontSize: '0.82rem' }}>
+                        <div className="summary-wrong">
                           Tvoje volba: {r.chosen}
                         </div>
                       )}

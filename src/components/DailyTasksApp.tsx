@@ -39,7 +39,7 @@ export function DailyTasksApp({
   return (
     <>
       <header className="header-top">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+        <div className="header-brand-row">
           <button type="button" className="brand" onClick={onBack}>
             ← Domů
           </button>
@@ -61,10 +61,10 @@ export function DailyTasksApp({
               {summary.currentStreak} {formatDaysCs(summary.currentStreak)}
             </div>
             <div className="kpi-sub">
-              {summary.totalCount === 0
-                ? 'Pro zvolený ročník zatím nejsou úlohy'
-                : summary.allDoneToday
-                  ? 'Dnešní bod máš v kapse'
+              {summary.allDoneToday
+                ? 'Dnešní bod máš v kapse'
+                : summary.totalCount === 0
+                  ? 'Pro zvolený ročník zatím nejsou úlohy'
                   : `Splň dnes ${summary.totalCount === 1 ? 'tento 1 úkol' : `všechny ${summary.totalCount} ${formatTasksCs(summary.totalCount)}`}`}
             </div>
           </div>
@@ -90,7 +90,8 @@ export function DailyTasksApp({
             <div className="fanfare-text">
               <div className="fanfare-title">Denní Hra splněna! (+1 bod)</div>
               <div className="fanfare-sub">
-                Zítra na tebe bude čekat nová sada úkolů.
+                Dnešní Denní Hra je hotová a při změně ročníku se neresetuje. Zítra na tebe bude
+                čekat nová sada úkolů.
               </div>
             </div>
           </div>
@@ -98,7 +99,7 @@ export function DailyTasksApp({
 
         <section className="daily-list-section">
           <div className="daily-section-head">
-            <h2 className="section-title" style={{ marginBottom: 0 }}>
+            <h2 className="section-title stats-heading-flush">
               Dnešní sada
               {summary.gradeFilter !== 'all' ? ` (${GRADE_LABELS[summary.gradeFilter]})` : ''} (
               {summary.doneCount}/{summary.totalCount})
@@ -108,9 +109,20 @@ export function DailyTasksApp({
 
           {summary.tasks.length === 0 ? (
             <div className="empty-state">
-              Pro <strong>{summary.gradeFilter === 'all' ? 'tento výběr' : GRADE_LABELS[summary.gradeFilter]}</strong>{' '}
-              zatím nejsou přidané žádné úlohy. Zvol na hlavní stránce jiný ročník nebo „Všechny
-              ročníky“.
+              {summary.allDoneToday ? (
+                <>
+                  Dnešní Denní Hra je již splněna. Zítra na tebe bude čekat nová sada úkolů.
+                </>
+              ) : (
+                <>
+                  Pro{' '}
+                  <strong>
+                    {summary.gradeFilter === 'all' ? 'tento výběr' : GRADE_LABELS[summary.gradeFilter]}
+                  </strong>{' '}
+                  zatím nejsou přidané žádné úlohy. Zvol na hlavní stránce jiný ročník nebo „Všechny
+                  ročníky“.
+                </>
+              )}
             </div>
           ) : (
             <div className="daily-tasks-grid">

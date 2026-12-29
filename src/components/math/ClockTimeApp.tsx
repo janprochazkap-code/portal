@@ -375,7 +375,7 @@ export function ClockTimeApp({
   return (
     <>
       <header className="header-top">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+        <div className="header-brand-row">
           <button type="button" className="brand" onClick={onBack}>
             ← Domů
           </button>
@@ -527,7 +527,7 @@ export function ClockTimeApp({
                 <div className="summary-score">
                   {okCount} / {total} ({pct} %)
                 </div>
-                <p style={{ color: 'var(--text-muted)' }}>
+                <p className="muted-text">
                   {pct === 100
                     ? 'Výborně! Čas máš v malíku.'
                     : pct >= 70
@@ -545,7 +545,7 @@ export function ClockTimeApp({
                         {r.task.answer}
                       </strong>
                       {!r.isCorrect && (
-                        <div style={{ color: 'var(--error)', fontSize: '0.82rem' }}>
+                        <div className="summary-wrong">
                           Tvoje odpověď: {r.chosen}
                         </div>
                       )}

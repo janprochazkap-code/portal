@@ -335,8 +335,11 @@ export function VyjmenovanaSlovaApp({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (modalOpen) return;
-      if (e.key === 'Enter' && !e.repeat) {
-        if (finished) {
+      const isAdvanceKey =
+        (e.key === 'Enter' || (e.key === ' ' && !(e.target instanceof HTMLButtonElement))) &&
+        !e.repeat;
+      if (isAdvanceKey) {
+        if (finished && e.key === 'Enter') {
           e.preventDefault();
           startSession();
         } else if (answered) {
@@ -347,6 +350,12 @@ export function VyjmenovanaSlovaApp({
         const k = e.key.toLowerCase();
         if (k === 'i' || k === 'y' || k === 'í' || k === 'ý') {
           checkChoice(k);
+        } else if (['1', '2', '3', '4'].includes(e.key)) {
+          const opt = CHOICES[Number(e.key) - 1];
+          if (opt) {
+            e.preventDefault();
+            checkChoice(opt);
+          }
         }
       }
     };
@@ -371,7 +380,7 @@ export function VyjmenovanaSlovaApp({
   return (
     <>
       <header className="header-top">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+        <div className="header-brand-row">
           <button type="button" className="brand" onClick={onBack}>
             ← Domů
           </button>
@@ -533,8 +542,9 @@ export function VyjmenovanaSlovaApp({
               )}
 
               <div className="kb-tip">
-                Tip: Můžeš používat i klávesy <strong>I</strong>, <strong>Y</strong>,{' '}
-                <strong>Í</strong>, <strong>Ý</strong> a <strong>Enter</strong> pro další slovo.
+                Tip: Klávesy <strong>1–4</strong> nebo <strong>I / Y / Í / Ý</strong> vybírají
+                odpověď, <strong>Enter</strong> nebo <strong>Mezerník</strong> posouvá na další
+                slovo.
               </div>
             </div>
           ) : (
@@ -556,7 +566,7 @@ export function VyjmenovanaSlovaApp({
                 <div className="summary-score">
                   {correctCount} / {total} ({pct} %)
                 </div>
-                <p style={{ color: 'var(--text-muted)' }}>{verdict}</p>
+                <p className="muted-text">{verdict}</p>
               </div>
 
               <div className="summary-list">
@@ -569,11 +579,9 @@ export function VyjmenovanaSlovaApp({
                         <strong>
                           {i + 1}. {full}
                         </strong>{' '}
-                        <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                          ({r.item.cons})
-                        </span>
+                        <span className="summary-meta">({r.item.cons})</span>
                         {!r.isCorrect && (
-                          <div style={{ color: 'var(--error)', fontSize: '0.82rem' }}>
+                          <div className="summary-wrong">
                             Tvoje volba: {wrongWord}
                           </div>
                         )}

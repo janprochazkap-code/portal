@@ -423,7 +423,7 @@ export function FractionsApp({
   return (
     <>
       <header className="header-top">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+        <div className="header-brand-row">
           <button type="button" className="brand" onClick={onBack}>
             ← Domů
           </button>
@@ -605,7 +605,7 @@ export function FractionsApp({
                 <div className="summary-score">
                   {okCount} / {results.length} ({pct} %)
                 </div>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+                <p className="muted-text summary-sub">
                   Chyby: {errCount}
                 </p>
               </div>
