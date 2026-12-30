@@ -379,7 +379,7 @@ export function SubjectQuizApp({
                 </button>
               </div>
 
-              {showHint && !answered && <div className="hint-box show">{current.hint}</div>}
+              {showHint && <div className="hint-box show">{current.hint}</div>}
 
               {answered && (
                 <div

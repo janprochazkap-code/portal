@@ -298,8 +298,8 @@ export const CZECH_QUIZ_CONFIGS: Record<string, CzechQuizConfig> = {
     ariaCategoryLabel: 'Typ souhlásek',
     categories: [
       { key: 'all', label: 'Vše' },
-      { key: 'mekke', label: 'Měkké (ž, š, č, ř, c, j)' },
-      { key: 'tvrde', label: 'Tvrdé (h, ch, k, r, d, t)' },
+      { key: 'mekke', label: 'Měkké (ž, š, č, ř, c, j, ď, ť, ň)' },
+      { key: 'tvrde', label: 'Tvrdé (h, ch, k, r, d, t, n)' },
     ],
     items: CZECH_MEKKETVRDE_ITEMS,
     choiceLayout: 'row',

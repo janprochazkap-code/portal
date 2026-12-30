@@ -135,6 +135,16 @@ export const DAILY_TASK_GOAL = 5;
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v1.8.2',
+    date: '2026-12-30',
+    changes: [
+      'Opraveny překlepy, gramatika, vokalizace předložek a nekonzistence v otázkách a vysvětleních napříč předměty (např. rodištěm, prsty, Fotosyntéza, Na dotek, ke konzumentovi, k východu, rudolfinské, Most Legií, ve 2. punské válce, Athény, Octavianus Augustus, do zlata, Ve městě, klidová tepová frekvence, osobní rychlovlak).',
+      'Upraveny nápovědy a zadání, které mohly prozrazovat správnou odpověď (Bouzov, Pernštejn, Čárka ve větě v Reparátu, písmeno V u Kraje Vysočina), a doplněny chybějící souhlásky ď/ť/ň a n do popisků kategorií.',
+      'V Počítání do 20 má režim „Přes 10“ samostatné příklady s přechodem přes desítku; doplněna validace číselného vstupu v SessionExerciseApp, okamžité skrytí chyby při úpravě vstupu ve Zlomcích a sjednoceno zobrazování nápovědy po odpovědi.',
+      'Opraveno skloňování v Denní Hře (všech 5+ úkolů), popisek hmyzu v Poznávačce, závorky ve vysvětlení lineárních rovnic, text pro celou hodinu a responzivní mřížky proti přetečení na úzkých displejích při zvětšení písma.',
+    ],
+  },
+  {
     version: 'v1.8.1',
     date: '2026-12-29',
     changes: [

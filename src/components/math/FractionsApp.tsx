@@ -519,7 +519,10 @@ export function FractionsApp({
                       placeholder="celé"
                       className="whole-input"
                       value={ansWhole}
-                      onChange={(e) => setAnsWhole(e.target.value)}
+                      onChange={(e) => {
+                        setAnsWhole(e.target.value);
+                        if (!answered && feedback) setFeedback(null);
+                      }}
                       disabled={answered}
                       aria-label="Celá část"
                     />
@@ -533,7 +536,10 @@ export function FractionsApp({
                       placeholder="čitatel"
                       aria-label="Čitatel"
                       value={ansNum}
-                      onChange={(e) => setAnsNum(e.target.value)}
+                      onChange={(e) => {
+                        setAnsNum(e.target.value);
+                        if (!answered && feedback) setFeedback(null);
+                      }}
                       disabled={answered}
                     />
                     <div className="fraction-divider" />
@@ -544,7 +550,10 @@ export function FractionsApp({
                       placeholder="jmenovatel"
                       aria-label="Jmenovatel"
                       value={ansDen}
-                      onChange={(e) => setAnsDen(e.target.value)}
+                      onChange={(e) => {
+                        setAnsDen(e.target.value);
+                        if (!answered && feedback) setFeedback(null);
+                      }}
                       disabled={answered}
                     />
                   </div>

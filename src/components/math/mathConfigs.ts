@@ -727,7 +727,7 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
     modes: [
       { value: 'mix', label: 'Mix (+ i −)' },
       { value: 'do10', label: 'Do 10' },
-      { value: 'do20', label: 'Do 20' },
+      { value: 'do20', label: 'Přes 10' },
     ],
     lengths: [5, 10, 15],
     kbTip: 'Napiš výsledek a stiskni Enter.',
@@ -740,8 +740,32 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
       },
     ],
     generateItem: (mode) => {
+      const isAdd = randInt(0, 1) === 0;
+      if (mode === 'do20') {
+        if (isAdd) {
+          const a = randInt(2, 9);
+          const b = randInt(11 - a, 9);
+          const ans = a + b;
+          return {
+            subtitle: 'Vypočítej součet přes desítku:',
+            prompt: `${a} + ${b} = ?`,
+            answer: String(ans),
+            hint: 'Doplň nejdřív do 10 a pak přičti zbytek.',
+            explain: `${a} + ${b} = ${ans}.`,
+          };
+        }
+        const a = randInt(11, 18);
+        const b = randInt(a - 9, 9);
+        const ans = a - b;
+        return {
+          subtitle: 'Vypočítej rozdíl přes desítku:',
+          prompt: `${a} − ${b} = ?`,
+          answer: String(ans),
+          hint: 'Odečti nejdřív do 10 a pak zbytek.',
+          explain: `${a} − ${b} = ${ans}.`,
+        };
+      }
       const maxVal = mode === 'do10' ? 10 : 20;
-      const isAdd = mode === 'do10' ? randInt(0, 1) === 0 : randInt(0, 1) === 0;
       if (isAdd) {
         const a = randInt(1, maxVal - 1);
         const b = randInt(1, maxVal - a);
@@ -844,7 +868,7 @@ export const SESSION_MATH_CONFIGS: Record<string, SessionExerciseConfig> = {
           prompt: `${a}x${bStr} = ${c}`,
           answer: String(x),
           hint: 'Převeď číslo bez x na pravou stranu (s opačným znaménkem) a potom vyděl koeficientem u x.',
-          explain: `${a}x = ${c - b}, tedy x = ${c - b} / (${a}) = ${x}.`,
+          explain: `${a}x = ${c - b}, tedy x = ${c - b} / ${a < 0 ? `(${a})` : a} = ${x}.`,
         };
       }
       const a = randInt(3, 8);
@@ -927,7 +951,7 @@ export const ARITHMETIC_DRILL_CONFIGS: Record<string, ArithmeticDrillConfig> = {
         date: '2026-12-23',
         changes: [
           'Nadpis změněn na „Sčítání a odčítání“.',
-          'Odstraněno tlačítko výběru operací – vždy se kombinuje sčítání i odečítání.',
+          'Odstraněno tlačítko výběru operací – vždy se kombinuje sčítání i odčítání.',
           'Z výběru čísel odstraněna 1, 2, 3; pokud není nic zaškrtnuto, počítá se s čísly 1, 2, 3.',
           'Přidán výběr maximálního výsledku: 50, 100, 200 a Bez omezení.',
         ],

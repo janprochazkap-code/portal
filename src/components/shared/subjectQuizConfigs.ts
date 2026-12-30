@@ -306,7 +306,7 @@ export const SUBJECT_QUIZ_CONFIGS: Record<string, SubjectQuizConfig> = {
       { key: 'all', label: 'Vše' },
       { key: 'trees', label: 'Stromy' },
       { key: 'birds', label: 'Ptáci' },
-      { key: 'animals', label: 'Savci, rostliny a houby' },
+      { key: 'animals', label: 'Savci, hmyz, rostliny a houby' },
     ],
     items: BIO_NATURE_ITEMS,
     choiceLayout: 'grid',

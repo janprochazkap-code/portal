@@ -504,7 +504,7 @@ export const CZECH_CARKA_ITEMS: CzechQuizItem[] = [
     ],
     hint: 'Položky ve výčtu oddělujeme čárkou, před posledním „a“ čárku nepíšeme.',
     explain: 'Jednotlivé členy výčtu oddělujeme čárkami, před závěrečným „a“ ne.',
-    reparatPrompt: 'Výčet: jablko, rohlík, vodu a mapu.',
+    reparatPrompt: 'V batohu mám jablko rohlík vodu a mapu.',
   },
   {
     category: 'osloveni',

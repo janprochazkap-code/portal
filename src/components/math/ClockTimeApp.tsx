@@ -100,6 +100,8 @@ function generateTask(mode: ClockMode): ClockTask {
       minute === 0
         ? `ukazuje přesně na ${hour}`
         : `je mezi ${hour} a ${nextHour}`;
+    const minuteDesc =
+      minute === 0 ? 'ukazuje na 12 (celou hodinu)' : `ukazuje na ${minute} minut`;
     return {
       kind: 'read',
       subtitle: 'Kolik je hodin? (zapiš ve tvaru H:MM, např. 3:15)',
@@ -107,7 +109,7 @@ function generateTask(mode: ClockMode): ClockTask {
       hour,
       minute,
       answer: ans,
-      explain: `Malá ručička ${hourDesc} a velká ukazuje na ${minute} minut → ${ans}.`,
+      explain: `Malá ručička ${hourDesc} a velká ${minuteDesc} → ${ans}.`,
       placeholder: 'např. 3:15',
     };
   }

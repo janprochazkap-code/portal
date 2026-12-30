@@ -65,7 +65,7 @@ export function DailyTasksApp({
                 ? 'Dnešní bod máš v kapse'
                 : summary.totalCount === 0
                   ? 'Pro zvolený ročník zatím nejsou úlohy'
-                  : `Splň dnes ${summary.totalCount === 1 ? 'tento 1 úkol' : `všechny ${summary.totalCount} ${formatTasksCs(summary.totalCount)}`}`}
+                  : `Splň dnes ${summary.totalCount === 1 ? 'tento 1 úkol' : `${summary.totalCount <= 4 ? 'všechny' : 'všech'} ${summary.totalCount} ${formatTasksCs(summary.totalCount)}`}`}
             </div>
           </div>
           <div className="kpi-card">

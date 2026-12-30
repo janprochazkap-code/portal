@@ -132,7 +132,14 @@ export function SessionExerciseApp({
       } else {
         const nUser = Number(normalizeNum(raw));
         const nAns = Number(normalizeNum(currentItem.answer));
-        isCorrect = !Number.isNaN(nUser) && Math.abs(nUser - nAns) < 1e-6;
+        if (!Number.isFinite(nUser)) {
+          setFeedback({
+            ok: false,
+            text: 'Zadej platné číslo (desetinnou čárku lze napsat i jako tečku).',
+          });
+          return;
+        }
+        isCorrect = Math.abs(nUser - nAns) < 1e-6;
       }
 
       setStage('checked');
@@ -316,7 +323,10 @@ export function SessionExerciseApp({
                     type="text"
                     className="answer-input"
                     value={inputValue}
-                    onChange={(e) => setInputValue(e.target.value)}
+                    onChange={(e) => {
+                      setInputValue(e.target.value);
+                      if (stage === 'answer' && feedback) setFeedback(null);
+                    }}
                     disabled={stage === 'checked'}
                     placeholder={currentItem.placeholder || config.placeholder}
                     aria-label={currentItem.placeholder || config.placeholder || 'Odpověď'}

@@ -444,7 +444,7 @@ export function RegionMatchApp({
                 <div className="hint-box show">
                   Správná odpověď začíná na písmeno „
                   {correctVal
-                    .replace(/^(Okres |Hlavní město )/i, '')
+                    .replace(/^(Okres |Hlavní město |Kraj )/i, '')
                     .charAt(0)
                     .toUpperCase()}
                   “.
