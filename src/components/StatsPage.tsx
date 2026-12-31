@@ -2,8 +2,6 @@ import { useMemo, useState } from 'react';
 import {
   ACTIVE_GRADE_GROUPS,
   APPS,
-  CHANGELOG,
-  ChangelogEntry,
   GRADE_LABELS,
   GRADE_SHORT_LABELS,
   GradeKey,
@@ -25,8 +23,6 @@ interface StatsPageProps {
   onLaunchApp?: (app: PortalAppItem) => void;
   onBack: () => void;
   onResetStats: () => void;
-  onOpenChangelog: (entries: ChangelogEntry[]) => void;
-  onOpenPrivacy: () => void;
 }
 
 type GroupMode = 'day' | 'week';
@@ -114,8 +110,6 @@ export function StatsPage({
   onLaunchApp,
   onBack,
   onResetStats,
-  onOpenChangelog,
-  onOpenPrivacy,
 }: StatsPageProps) {
   const [groupMode, setGroupMode] = useState<GroupMode>('day');
   const [selectedPeriodKey, setSelectedPeriodKey] = useState<string | null>(null);
@@ -838,32 +832,6 @@ export function StatsPage({
           )}
         </section>
       </main>
-
-      <footer className="footer">
-        <div>
-          <span id="appVersion">{CHANGELOG[0].version}</span> •{' '}
-          <a
-            href="#changelog"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenChangelog(CHANGELOG);
-            }}
-          >
-            Changelog
-          </a>{' '}
-          •{' '}
-          <a
-            href="#soukromi"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenPrivacy();
-            }}
-          >
-            Ochrana soukromí &amp; informace
-          </a>
-        </div>
-        <div>© 2026</div>
-      </footer>
     </>
   );
 }

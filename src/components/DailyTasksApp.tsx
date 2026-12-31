@@ -1,6 +1,4 @@
 import {
-  CHANGELOG,
-  ChangelogEntry,
   DailyChallengeSummary,
   GRADE_LABELS,
   GRADE_SHORT_LABELS,
@@ -14,8 +12,6 @@ interface DailyTasksAppProps {
   summary: DailyChallengeSummary;
   onBack: () => void;
   onLaunchTask: (app: PortalAppItem) => void;
-  onOpenChangelog: (entries: ChangelogEntry[]) => void;
-  onOpenPrivacy: () => void;
 }
 
 const formatTodayCzech = (dateKey: string) => {
@@ -33,8 +29,6 @@ export function DailyTasksApp({
   summary,
   onBack,
   onLaunchTask,
-  onOpenChangelog,
-  onOpenPrivacy,
 }: DailyTasksAppProps) {
   return (
     <>
@@ -182,32 +176,6 @@ export function DailyTasksApp({
           )}
         </section>
       </main>
-
-      <footer className="footer">
-        <div>
-          <span id="appVersion">{CHANGELOG[0].version}</span> •{' '}
-          <a
-            href="#changelog"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenChangelog(CHANGELOG);
-            }}
-          >
-            Changelog
-          </a>{' '}
-          •{' '}
-          <a
-            href="#soukromi"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenPrivacy();
-            }}
-          >
-            Ochrana soukromí &amp; informace
-          </a>
-        </div>
-        <div>© 2026</div>
-      </footer>
     </>
   );
 }

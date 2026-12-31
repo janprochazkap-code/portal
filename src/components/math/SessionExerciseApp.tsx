@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ChangelogEntry,
   getAppPref,
   playFanfare,
   saveAppPref,
@@ -23,8 +22,6 @@ interface SessionExerciseAppProps {
     options?: string[];
     compareMode?: 'number' | 'text-ci' | 'choice';
   }) => void;
-  onOpenChangelog: (entries: ChangelogEntry[]) => void;
-  onOpenPrivacy: () => void;
 }
 
 interface SessionResult {
@@ -43,8 +40,6 @@ export function SessionExerciseApp({
   onBack,
   onResult,
   onMistake,
-  onOpenChangelog,
-  onOpenPrivacy,
 }: SessionExerciseAppProps) {
   const readSaved = (cfg: SessionExerciseConfig) => {
     const pref = getAppPref(cfg.appId);
@@ -436,32 +431,6 @@ export function SessionExerciseApp({
           )}
         </section>
       </main>
-
-      <footer className="footer">
-        <div>
-          <span>{config.changelog[0].version}</span> •{' '}
-          <a
-            href="#changelog"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenChangelog(config.changelog);
-            }}
-          >
-            Changelog
-          </a>{' '}
-          •{' '}
-          <a
-            href="#soukromi"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenPrivacy();
-            }}
-          >
-            Ochrana soukromí &amp; informace
-          </a>
-        </div>
-        <div>© 2026</div>
-      </footer>
     </>
   );
 }

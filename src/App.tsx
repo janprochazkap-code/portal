@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CZECH_QUIZ_CONFIGS } from './components/cestina/czechConfigs';
 import { CzechQuizApp } from './components/cestina/CzechQuizApp';
-import { SpellingTrainerApp } from './components/cestina/SpellingTrainerApp';
-import { VyjmenovanaSlovaApp } from './components/cestina/VyjmenovanaSlovaApp';
+import { SpellingTrainerApp, SPELLING_CHANGELOG } from './components/cestina/SpellingTrainerApp';
+import { VyjmenovanaSlovaApp, VYJM_CHANGELOG } from './components/cestina/VyjmenovanaSlovaApp';
 import { ArithmeticDrillApp } from './components/math/ArithmeticDrillApp';
-import { ClockTimeApp } from './components/math/ClockTimeApp';
+import { ClockTimeApp, CLOCK_CHANGELOG } from './components/math/ClockTimeApp';
 import { FractionsApp } from './components/math/FractionsApp';
 import {
   ARITHMETIC_DRILL_CONFIGS,
+  FRACTIONS_CHANGELOG,
   SESSION_MATH_CONFIGS,
 } from './components/math/mathConfigs';
 import { SessionExerciseApp } from './components/math/SessionExerciseApp';
@@ -18,7 +19,8 @@ import { PWAInstallButton } from './components/shared/PWAInstallButton';
 import { SubjectQuizApp } from './components/shared/SubjectQuizApp';
 import { SUBJECT_QUIZ_CONFIGS } from './components/shared/subjectQuizConfigs';
 import { DailyTasksApp } from './components/DailyTasksApp';
-import { ReparatApp } from './components/ReparatApp';
+import { LegalFooter, LegalTab } from './components/LegalFooter';
+import { ReparatApp, REPARAT_CHANGELOG } from './components/ReparatApp';
 import { StatsPage } from './components/StatsPage';
 import {
   ACTIVE_GRADE_GROUPS,
@@ -212,10 +214,8 @@ export default function App() {
   );
   const [activeAppId, setActiveAppId] = useState<string | null>(null);
   const [returnToDaily, setReturnToDaily] = useState(false);
-  const [changelogEntries, setChangelogEntries] = useState<ChangelogEntry[] | null>(null);
-  const [privacyOpen, setPrivacyOpen] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
-  const [resetDone, setResetDone] = useState(false);
+  const [legalOpen, setLegalOpen] = useState(false);
+  const [legalTab, setLegalTab] = useState<LegalTab>('all');
   const [settingsResetDone, setSettingsResetDone] = useState(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const gridContainerRef = useRef<HTMLDivElement | null>(null);
@@ -250,7 +250,7 @@ export default function App() {
   }, [mobileSheetOpen]);
 
   useEffect(() => {
-    if (!mobileSheetOpen && !changelogEntries && !privacyOpen) return;
+    if (!mobileSheetOpen && !legalOpen) return;
     const html = document.documentElement;
     const body = document.body;
     const prevHtmlOverflow = html.style.overflow;
@@ -264,7 +264,7 @@ export default function App() {
       body.style.overflow = prevBodyOverflow;
       body.style.overscrollBehavior = prevBodyOverscroll;
     };
-  }, [mobileSheetOpen, changelogEntries, privacyOpen]);
+  }, [mobileSheetOpen, legalOpen]);
 
   const setActiveSubject = useCallback((subject: SubjectKey) => {
     setActiveSubjectState(subject);
@@ -301,9 +301,7 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setChangelogEntries(null);
-        setPrivacyOpen(false);
-        setConfirmReset(false);
+        setLegalOpen(false);
         setMobileSheetOpen(false);
       }
     };
@@ -367,19 +365,13 @@ export default function App() {
     setPortalState({ ...next });
   }, []);
 
-  const handleOpenChangelog = useCallback((entries: ChangelogEntry[] = CHANGELOG) => {
-    setChangelogEntries(entries);
+  const handleOpenLegal = useCallback((tab: LegalTab = 'all') => {
+    setLegalTab(tab);
+    setLegalOpen(true);
   }, []);
 
-  const handleOpenPrivacy = useCallback(() => {
-    setConfirmReset(false);
-    setResetDone(false);
-    setPrivacyOpen(true);
-  }, []);
-
-  const handleClosePrivacy = useCallback(() => {
-    setPrivacyOpen(false);
-    setConfirmReset(false);
+  const handleCloseLegal = useCallback(() => {
+    setLegalOpen(false);
   }, []);
 
   const handleResetStats = useCallback(() => {
@@ -392,8 +384,6 @@ export default function App() {
     setPortalState(fresh);
     setActiveSubjectState('all');
     setGradeFilterState('all');
-    setConfirmReset(false);
-    setResetDone(true);
   }, []);
 
   const handleResetSettings = useCallback(() => {
@@ -486,8 +476,39 @@ export default function App() {
   }, []);
 
   const hasActiveFilter = activeSubject !== 'all' || gradeFilter !== 'all';
-  const modalOpen = Boolean(changelogEntries || privacyOpen || mobileSheetOpen);
+  const modalOpen = Boolean(legalOpen || mobileSheetOpen);
   const mistakes = portalState.mistakes || [];
+
+  const { pageChangelog, pageLabel } = useMemo((): {
+    pageChangelog: ChangelogEntry[] | null;
+    pageLabel?: string;
+  } => {
+    if (!activeAppId) return { pageChangelog: null };
+    if (activeAppId === 'portal_reparat') {
+      return { pageChangelog: REPARAT_CHANGELOG, pageLabel: 'Reparát' };
+    }
+    if (activeAppId === 'math_zlomky') {
+      return { pageChangelog: FRACTIONS_CHANGELOG, pageLabel: 'Zlomky' };
+    }
+    if (activeAppId === 'math_hodiny') {
+      return { pageChangelog: CLOCK_CHANGELOG, pageLabel: 'Hodiny a čas' };
+    }
+    if (activeAppId === 'cz_vyjmenovana') {
+      return { pageChangelog: VYJM_CHANGELOG, pageLabel: 'Vyjmenovaná slova' };
+    }
+    if (activeAppId === 'cz_pravopis') {
+      return { pageChangelog: SPELLING_CHANGELOG, pageLabel: 'Pravopisný trenažér' };
+    }
+    const drillCfg = ARITHMETIC_DRILL_CONFIGS[activeAppId];
+    if (drillCfg) return { pageChangelog: drillCfg.changelog, pageLabel: drillCfg.title };
+    const czCfg = CZECH_QUIZ_CONFIGS[activeAppId];
+    if (czCfg) return { pageChangelog: czCfg.changelog, pageLabel: czCfg.title };
+    const sessCfg = SESSION_MATH_CONFIGS[activeAppId] || SCIENCE_IT_SESSION_CONFIGS[activeAppId];
+    if (sessCfg) return { pageChangelog: sessCfg.changelog, pageLabel: sessCfg.title };
+    const subjCfg = SUBJECT_QUIZ_CONFIGS[activeAppId];
+    if (subjCfg) return { pageChangelog: subjCfg.changelog, pageLabel: subjCfg.title };
+    return { pageChangelog: null };
+  }, [activeAppId]);
 
   const headingText =
     gradeFilter === 'all'
@@ -509,8 +530,6 @@ export default function App() {
             window.scrollTo({ top: 0, behavior: 'auto' });
           }}
           onLaunchTask={handleLaunchFromDaily}
-          onOpenChangelog={handleOpenChangelog}
-          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -527,8 +546,6 @@ export default function App() {
             setActiveAppId(null);
           }}
           onResetStats={handleResetStats}
-          onOpenChangelog={handleOpenChangelog}
-          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -545,8 +562,6 @@ export default function App() {
           onResult={handleRecordResult}
           onResolveMistake={handleResolveMistake}
           onClearAll={handleClearMistakes}
-          onOpenChangelog={handleOpenChangelog}
-          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -559,8 +574,6 @@ export default function App() {
           onBack={handleAppBack}
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
-          onOpenChangelog={handleOpenChangelog}
-          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -573,8 +586,6 @@ export default function App() {
           onBack={handleAppBack}
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
-          onOpenChangelog={handleOpenChangelog}
-          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -587,8 +598,6 @@ export default function App() {
           onBack={handleAppBack}
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
-          onOpenChangelog={handleOpenChangelog}
-          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -601,8 +610,6 @@ export default function App() {
           onBack={handleAppBack}
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
-          onOpenChangelog={handleOpenChangelog}
-          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -616,8 +623,6 @@ export default function App() {
           onBack={handleAppBack}
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
-          onOpenChangelog={handleOpenChangelog}
-          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -631,8 +636,6 @@ export default function App() {
           onBack={handleAppBack}
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
-          onOpenChangelog={handleOpenChangelog}
-          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -647,8 +650,6 @@ export default function App() {
           onBack={handleAppBack}
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
-          onOpenChangelog={handleOpenChangelog}
-          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -663,8 +664,6 @@ export default function App() {
           onBack={handleAppBack}
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
-          onOpenChangelog={handleOpenChangelog}
-          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -679,8 +678,6 @@ export default function App() {
           onBack={handleAppBack}
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
-          onOpenChangelog={handleOpenChangelog}
-          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -695,8 +692,6 @@ export default function App() {
           onBack={handleAppBack}
           onResult={handleRecordResult}
           onMistake={handleRecordMistake}
-          onOpenChangelog={handleOpenChangelog}
-          onOpenPrivacy={handleOpenPrivacy}
         />
       );
     }
@@ -1324,57 +1319,7 @@ export default function App() {
               </div>
             )}
 
-            <div className="mobile-footer-links">
-              <span>{CHANGELOG[0].version}</span>
-              <span aria-hidden="true">·</span>
-              <a
-                href="#changelog"
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleOpenChangelog(CHANGELOG);
-                }}
-              >
-                Changelog
-              </a>
-              <span aria-hidden="true">·</span>
-              <a
-                href="#soukromi"
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleOpenPrivacy();
-                }}
-              >
-                Soukromí
-              </a>
-            </div>
           </main>
-
-          {/* Desktop Footer */}
-          <footer className="footer portal-desktop-footer">
-            <div>
-              <span id="appVersion">{CHANGELOG[0].version}</span> •{' '}
-              <a
-                href="#changelog"
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleOpenChangelog(CHANGELOG);
-                }}
-              >
-                Changelog
-              </a>{' '}
-              •{' '}
-              <a
-                href="#soukromi"
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleOpenPrivacy();
-                }}
-              >
-                Ochrana soukromí &amp; informace
-              </a>
-            </div>
-            <div>© 2026</div>
-          </footer>
 
           {/* Mobile fixed bottom navigation bar */}
           <nav className="mobile-bottom-nav" aria-label="Hlavní navigace">
@@ -1579,182 +1524,18 @@ export default function App() {
         </div>
       )}
 
-      {/* Shared Changelog Modal */}
-      <div
-        className={`modal-backdrop${changelogEntries ? ' open' : ''}`}
-        id="changelogModal"
-        aria-hidden={!changelogEntries}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) setChangelogEntries(null);
-        }}
-      >
-        <div className="modal" role="dialog" aria-modal="true" aria-labelledby="changelogHeading">
-          <div className="modal-header">
-            <h3 id="changelogHeading">Historie změn</h3>
-            <button
-              type="button"
-              className="modal-close"
-              onClick={() => setChangelogEntries(null)}
-              aria-label="Zavřít"
-            >
-              &times;
-            </button>
-          </div>
-          <div id="changelogList">
-            {(changelogEntries ?? []).map((item) => (
-              <div className="changelog-item" key={item.version}>
-                <strong>{item.version}</strong>{' '}
-                <span className="changelog-date">({item.date})</span>
-                <ul>
-                  {item.changes.map((c, idx) => (
-                    <li key={idx}>{c}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Shared Privacy & Legal Info Modal */}
-      <div
-        className={`modal-backdrop${privacyOpen ? ' open' : ''}`}
-        id="privacyModal"
-        aria-hidden={!privacyOpen}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) handleClosePrivacy();
-        }}
-      >
-        <div className="modal" role="dialog" aria-modal="true" aria-labelledby="privacyHeading">
-          <div className="modal-header">
-            <h3 id="privacyHeading">Ochrana soukromí &amp; informace</h3>
-            <button
-              type="button"
-              className="modal-close"
-              onClick={handleClosePrivacy}
-              aria-label="Zavřít"
-            >
-              &times;
-            </button>
-          </div>
-
-          <div className="info-section">
-            <h4>Ochrana soukromí a lokální úložiště</h4>
-            <p>
-              Tento nekomerční vzdělávací portál nevyžaduje registraci, neobsahuje reklamy,
-              nepoužívá analytické ani sledovací soubory cookies a neodesílá vaše výsledky ani
-              osobní údaje na žádný server. Je proto bezpečně vhodný i pro děti bez nutnosti
-              registrace nebo souhlasu zákonného zástupce.
-            </p>
-            <p>
-              Pro správnou funkci ukládá data výhradně lokálně ve vašem prohlížeči
-              (<code>localStorage</code> pod klíčem <code>skolni_portal_data_v1</code>):
-            </p>
-            <ul>
-              <li>zvolenou velikost písma (A-/A+), barevný motiv a ztlumení zvuku,</li>
-              <li>vybraný předmět, ročník a nastavení jednotlivých cvičení,</li>
-              <li>statistiky procvičování (Dnes / Celkové),</li>
-              <li>seznam chybných odpovědí pro režim Reparát,</li>
-              <li>splněnou Denní Hru, sérii a nejlepší rekord.</li>
-            </ul>
-            <p>
-              Data zůstávají uložena přímo ve vašem zařízení, dokud je sami nesmažete.
-              Provozovatel k těmto datům nemá žádný přístup a nemůže je vzdáleně zobrazit ani
-              odstranit.
-            </p>
-
-            {resetDone && (
-              <div className="privacy-done" role="status" aria-live="polite">
-                Všechna uložená data byla z tohoto prohlížeče smazána.
-              </div>
-            )}
-
-            {confirmReset ? (
-              <div className="privacy-confirm" role="alert">
-                <p>
-                  Opravdu chceš smazat všechny statistiky, sérii, rekord a splněné dny Denní Hry,
-                  uložené chyby v Reparátu i veškeré nastavení (písmo, filtry a volby cvičení)?
-                  Tuto akci nelze vrátit.
-                </p>
-                <div className="privacy-actions">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={handleResetAllData}
-                  >
-                    Ano, smazat vše
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => setConfirmReset(false)}
-                  >
-                    Zrušit
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="privacy-actions">
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => {
-                    setResetDone(false);
-                    setConfirmReset(true);
-                  }}
-                >
-                  Smazat všechna uložená data
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div className="info-section">
-            <h4>Technické záznamy hostingu</h4>
-            <p>
-              Web je hostován na službě <strong>GitHub Pages</strong> provozované společností{' '}
-              <strong>GitHub, Inc.</strong> Při načtení stránky může poskytovatel hostingu
-              zpracovávat běžné technické údaje nezbytné pro doručení webu a zabezpečení provozu
-              (např. IP adresu, čas přístupu či typ prohlížeče), přičemž může docházet k jejich
-              přenosu mimo Evropský hospodářský prostor (do USA) na základě standardních
-              smluvních doložek či rámce EU–US Data Privacy Framework. Podrobnosti najdete v{' '}
-              <a
-                href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                zásadách ochrany soukromí GitHubu
-              </a>
-              .
-            </p>
-          </div>
-
-          <div className="info-section">
-            <h4>Obsah, AI a omezení odpovědnosti</h4>
-            <p>
-              Úlohy a cvičení slouží pouze jako neoficiální vzdělávací pomůcka k procvičování
-              a jsou poskytovány <strong>bez záruky</strong> úplnosti a bezchybnosti. Aplikace
-              za běhu nevyužívá žádné AI služby ani chatboty; část kódu a zadání vznikla s
-              pomocí nástrojů umělé inteligence a byla následně upravena a automaticky
-              zkontrolována.
-            </p>
-          </div>
-
-          <div className="info-section">
-            <h4>Licence, provozovatel a kontakt</h4>
-            <p>
-              Stránky neobsahují žádné externí fotografie, obrázky třetích stran ani externí
-              písma (používají systémové fonty, emoji a vlastní vektorovou grafiku SVG). Použité
-              softwarové knihovny podléhají svým open-source licencím (zejména MIT a Apache-2.0).
-            </p>
-            <p>
-              Provozovatel: osobní nekomerční vzdělávací projekt – Školní Portál (2026).
-              Samostatný kontaktní e-mail bude doplněn před veřejným spuštěním webu.
-            </p>
-            <p className="info-meta">Poslední aktualizace: 29. 12. 2026</p>
-          </div>
-        </div>
-      </div>
+      <LegalFooter
+        isOpen={legalOpen}
+        activeTab={legalTab}
+        portalState={portalState}
+        pageChangelog={pageChangelog}
+        pageLabel={pageLabel}
+        hasMobileBottomNav={!activeAppId}
+        onOpen={handleOpenLegal}
+        onSelectTab={setLegalTab}
+        onClose={handleCloseLegal}
+        onResetAllData={handleResetAllData}
+      />
 
       <OfflineIndicator />
     </>

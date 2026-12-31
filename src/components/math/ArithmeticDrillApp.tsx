@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ChangelogEntry,
   getAppPref,
   playFanfare,
   saveAppPref,
@@ -22,8 +21,6 @@ interface ArithmeticDrillAppProps {
     explain?: string;
     compareMode?: 'number';
   }) => void;
-  onOpenChangelog: (entries: ChangelogEntry[]) => void;
-  onOpenPrivacy: () => void;
 }
 
 interface DrillQuestion {
@@ -178,8 +175,6 @@ export function ArithmeticDrillApp({
   onBack,
   onResult,
   onMistake,
-  onOpenChangelog,
-  onOpenPrivacy,
 }: ArithmeticDrillAppProps) {
   const readSaved = (appId: string) => {
     const pref = getAppPref(appId);
@@ -573,32 +568,6 @@ export function ArithmeticDrillApp({
           )}
         </section>
       </main>
-
-      <footer className="footer">
-        <div>
-          <span>{config.changelog[0].version}</span> •{' '}
-          <a
-            href="#changelog"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenChangelog(config.changelog);
-            }}
-          >
-            Changelog
-          </a>{' '}
-          •{' '}
-          <a
-            href="#soukromi"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenPrivacy();
-            }}
-          >
-            Ochrana soukromí &amp; informace
-          </a>
-        </div>
-        <div>© 2026</div>
-      </footer>
     </>
   );
 }

@@ -135,6 +135,16 @@ export const DAILY_TASK_GOAL = 5;
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v1.8.3',
+    date: '2026-12-31',
+    changes: [
+      'Přidána jednotná právní patička (LegalFooter) se záložkovým oknem (Autor, GDPR, AI, Cookies & data, Podmínky, Licence, Přístupnost, Changelog) napříč všemi obrazovkami, cvičeními i mobilním zobrazením.',
+      'V sekci Cookies & data doplněn přesný přehled položek v localStorage (skolni_portal_data_v1), jejich velikost a bezpečné dvoukrokové smazání bez window.alert.',
+      'Doplněno <meta name="author" content="Jan Procházka" /> v index.html, aktualizován přehled licencí třetích stran dle skutečně nainstalovaných balíčků a založen kořenový soubor CHANGELOG.md.',
+      'Z podstránek odstraněny duplicitní patičky a staré modální dialogy; historie změn konkrétního cvičení se nově zobrazuje uvnitř záložky Changelog.',
+    ],
+  },
+  {
     version: 'v1.8.2',
     date: '2026-12-30',
     changes: [

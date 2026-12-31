@@ -22,8 +22,6 @@ interface ClockTimeAppProps {
     compareMode?: 'number' | 'text-ci' | 'time';
     clock?: { hour: number; minute: number };
   }) => void;
-  onOpenChangelog: (entries: ChangelogEntry[]) => void;
-  onOpenPrivacy: () => void;
 }
 
 type ClockMode = 'all' | 'read' | 'interval';
@@ -47,7 +45,7 @@ interface ClockResult {
   isCorrect: boolean;
 }
 
-const PAGE_CHANGELOG: ChangelogEntry[] = [
+export const CLOCK_CHANGELOG: ChangelogEntry[] = [
   {
     version: 'v1.2.0',
     date: '2026-12-28',
@@ -208,8 +206,6 @@ export function ClockTimeApp({
   onBack,
   onResult,
   onMistake,
-  onOpenChangelog,
-  onOpenPrivacy,
 }: ClockTimeAppProps) {
   const [initialPrefs] = useState(() => {
     const pref = getAppPref('math_hodiny');
@@ -568,32 +564,6 @@ export function ClockTimeApp({
           )}
         </section>
       </main>
-
-      <footer className="footer">
-        <div>
-          <span>{PAGE_CHANGELOG[0].version}</span> •{' '}
-          <a
-            href="#changelog"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenChangelog(PAGE_CHANGELOG);
-            }}
-          >
-            Changelog
-          </a>{' '}
-          •{' '}
-          <a
-            href="#soukromi"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenPrivacy();
-            }}
-          >
-            Ochrana soukromí &amp; informace
-          </a>
-        </div>
-        <div>© 2026</div>
-      </footer>
     </>
   );
 }

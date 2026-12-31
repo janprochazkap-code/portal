@@ -24,8 +24,6 @@ interface CzechQuizAppProps {
     options?: string[];
     compareMode?: 'choice';
   }) => void;
-  onOpenChangelog: (entries: ChangelogEntry[]) => void;
-  onOpenPrivacy: () => void;
 }
 
 interface QuizResult {
@@ -74,8 +72,6 @@ export function CzechQuizApp({
   onBack,
   onResult,
   onMistake,
-  onOpenChangelog,
-  onOpenPrivacy,
 }: CzechQuizAppProps) {
   const readSaved = (cfg: CzechQuizConfig) => {
     const pref = getAppPref(cfg.appId);
@@ -451,32 +447,6 @@ export function CzechQuizApp({
           )}
         </section>
       </main>
-
-      <footer className="footer">
-        <div>
-          <span>{config.changelog[0].version}</span> •{' '}
-          <a
-            href="#changelog"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenChangelog(config.changelog);
-            }}
-          >
-            Changelog
-          </a>{' '}
-          •{' '}
-          <a
-            href="#soukromi"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenPrivacy();
-            }}
-          >
-            Ochrana soukromí &amp; informace
-          </a>
-        </div>
-        <div>© 2026</div>
-      </footer>
     </>
   );
 }

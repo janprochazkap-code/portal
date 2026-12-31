@@ -59,8 +59,6 @@ interface SubjectQuizAppProps {
     compareMode?: 'choice';
     flagCode?: string;
   }) => void;
-  onOpenChangelog: (entries: ChangelogEntry[]) => void;
-  onOpenPrivacy: () => void;
 }
 
 interface QuizResult {
@@ -106,8 +104,6 @@ export function SubjectQuizApp({
   onBack,
   onResult,
   onMistake,
-  onOpenChangelog,
-  onOpenPrivacy,
 }: SubjectQuizAppProps) {
   const readSaved = (cfg: SubjectQuizConfig) => {
     const pref = getAppPref(cfg.appId);
@@ -458,32 +454,6 @@ export function SubjectQuizApp({
           )}
         </section>
       </main>
-
-      <footer className="footer">
-        <div>
-          <span id="appVersion">{config.changelog[0].version}</span> •{' '}
-          <a
-            href="#changelog"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenChangelog(config.changelog);
-            }}
-          >
-            Changelog
-          </a>{' '}
-          •{' '}
-          <a
-            href="#soukromi"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenPrivacy();
-            }}
-          >
-            Ochrana soukromí &amp; informace
-          </a>
-        </div>
-        <div>© 2026</div>
-      </footer>
     </>
   );
 }

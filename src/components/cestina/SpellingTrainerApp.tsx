@@ -26,8 +26,6 @@ interface SpellingTrainerAppProps {
     options?: string[];
     compareMode?: 'choice';
   }) => void;
-  onOpenChangelog: (entries: ChangelogEntry[]) => void;
-  onOpenPrivacy: () => void;
 }
 
 interface SpellingResult {
@@ -45,7 +43,7 @@ const CATEGORIES: { key: 'all' | SpellingCategory; label: string }[] = [
 
 const LENGTHS = [5, 10, 15];
 
-const PAGE_CHANGELOG: ChangelogEntry[] = [
+export const SPELLING_CHANGELOG: ChangelogEntry[] = [
   {
     version: 'v1.1.1',
     date: '2026-12-29',
@@ -101,8 +99,6 @@ export function SpellingTrainerApp({
   onBack,
   onResult,
   onMistake,
-  onOpenChangelog,
-  onOpenPrivacy,
 }: SpellingTrainerAppProps) {
   const [initialPrefs] = useState(() => {
     const pref = getAppPref('cz_pravopis');
@@ -420,32 +416,6 @@ export function SpellingTrainerApp({
           )}
         </section>
       </main>
-
-      <footer className="footer">
-        <div>
-          <span>{PAGE_CHANGELOG[0].version}</span> •{' '}
-          <a
-            href="#changelog"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenChangelog(PAGE_CHANGELOG);
-            }}
-          >
-            Changelog
-          </a>{' '}
-          •{' '}
-          <a
-            href="#soukromi"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenPrivacy();
-            }}
-          >
-            Ochrana soukromí &amp; informace
-          </a>
-        </div>
-        <div>© 2026</div>
-      </footer>
     </>
   );
 }

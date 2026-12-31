@@ -15,11 +15,9 @@ interface ReparatAppProps {
   onResult: (appId: string, isCorrect: boolean) => void;
   onResolveMistake: (id: string) => void;
   onClearAll: () => void;
-  onOpenChangelog: (entries: ChangelogEntry[]) => void;
-  onOpenPrivacy: () => void;
 }
 
-const PAGE_CHANGELOG: ChangelogEntry[] = [
+export const REPARAT_CHANGELOG: ChangelogEntry[] = [
   {
     version: 'v1.3.0',
     date: '2026-12-28',
@@ -64,8 +62,6 @@ export function ReparatApp({
   onResult,
   onResolveMistake,
   onClearAll,
-  onOpenChangelog,
-  onOpenPrivacy,
 }: ReparatAppProps) {
   const [queue, setQueue] = useState<PortalMistake[]>(() => mistakes.slice());
   const [index, setIndex] = useState(0);
@@ -431,32 +427,6 @@ export function ReparatApp({
           )}
         </section>
       </main>
-
-      <footer className="footer">
-        <div>
-          <span>{PAGE_CHANGELOG[0].version}</span> •{' '}
-          <a
-            href="#changelog"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenChangelog(PAGE_CHANGELOG);
-            }}
-          >
-            Changelog
-          </a>{' '}
-          •{' '}
-          <a
-            href="#soukromi"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenPrivacy();
-            }}
-          >
-            Ochrana soukromí &amp; informace
-          </a>
-        </div>
-        <div>© 2026</div>
-      </footer>
     </>
   );
 }

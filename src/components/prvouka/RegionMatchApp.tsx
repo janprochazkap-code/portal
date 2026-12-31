@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { KRAJE_DATA, OKRESY_DATA, RegionPair } from '../../data/geoData';
 import {
-  ChangelogEntry,
   getAppPref,
   playFanfare,
   saveAppPref,
@@ -23,8 +22,6 @@ interface RegionMatchAppProps {
     options?: string[];
     compareMode?: 'choice';
   }) => void;
-  onOpenChangelog: (entries: ChangelogEntry[]) => void;
-  onOpenPrivacy: () => void;
 }
 
 type MatchMode = 'region-to-city' | 'city-to-region';
@@ -170,8 +167,6 @@ export function RegionMatchApp({
   onBack,
   onResult,
   onMistake,
-  onOpenChangelog,
-  onOpenPrivacy,
 }: RegionMatchAppProps) {
   const cfg = VARIANT_CONFIG[variant];
   const readSaved = (c: typeof cfg) => {
@@ -522,32 +517,6 @@ export function RegionMatchApp({
           )}
         </section>
       </main>
-
-      <footer className="footer">
-        <div>
-          <span>{cfg.changelog[0].version}</span> •{' '}
-          <a
-            href="#changelog"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenChangelog(cfg.changelog);
-            }}
-          >
-            Changelog
-          </a>{' '}
-          •{' '}
-          <a
-            href="#soukromi"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenPrivacy();
-            }}
-          >
-            Ochrana soukromí &amp; informace
-          </a>
-        </div>
-        <div>© 2026</div>
-      </footer>
     </>
   );
 }

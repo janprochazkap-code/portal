@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ChangelogEntry,
   getAppPref,
   playFanfare,
   saveAppPref,
   showConfettiLayer,
 } from '../../utils/portalCore';
-import { FRACTIONS_CHANGELOG, randInt } from './mathConfigs';
+import { randInt } from './mathConfigs';
 
 interface FractionsAppProps {
   modalOpen: boolean;
@@ -21,8 +20,6 @@ interface FractionsAppProps {
     explain?: string;
     compareMode?: 'fraction';
   }) => void;
-  onOpenChangelog: (entries: ChangelogEntry[]) => void;
-  onOpenPrivacy: () => void;
 }
 
 type FractionMode = 'mixed' | 'add' | 'sub' | 'simplify' | 'mixed-num';
@@ -192,8 +189,6 @@ export function FractionsApp({
   onBack,
   onResult,
   onMistake,
-  onOpenChangelog,
-  onOpenPrivacy,
 }: FractionsAppProps) {
   const [initialPrefs] = useState(() => {
     const pref = getAppPref('math_zlomky');
@@ -657,32 +652,6 @@ export function FractionsApp({
           )}
         </section>
       </main>
-
-      <footer className="footer">
-        <div>
-          <span>{FRACTIONS_CHANGELOG[0].version}</span> •{' '}
-          <a
-            href="#changelog"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenChangelog(FRACTIONS_CHANGELOG);
-            }}
-          >
-            Changelog
-          </a>{' '}
-          •{' '}
-          <a
-            href="#soukromi"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenPrivacy();
-            }}
-          >
-            Ochrana soukromí &amp; informace
-          </a>
-        </div>
-        <div>© 2026</div>
-      </footer>
     </>
   );
 }
