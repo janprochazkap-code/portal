@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   getAppPref,
   playFanfare,
+  playMistakeMelody,
   saveAppPref,
   showConfettiLayer,
 } from '../../utils/portalCore';
@@ -183,6 +184,8 @@ export function SessionExerciseApp({
           playFanfare();
           showConfettiLayer();
           setShowFanfareBanner(true);
+        } else if (results.length > 0) {
+          playMistakeMelody();
         }
       }
     }

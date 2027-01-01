@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   getAppPref,
   playFanfare,
+  playMistakeMelody,
   saveAppPref,
   showConfettiLayer,
 } from '../../utils/portalCore';
@@ -378,6 +379,8 @@ export function FractionsApp({
         playFanfare();
         showConfettiLayer();
         setShowFanfareBanner(true);
+      } else if (queue.length > 0) {
+        playMistakeMelody();
       }
     }
   }, [answered, finished, index, queue.length, results]);

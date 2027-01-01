@@ -4,6 +4,7 @@ import {
   ChangelogEntry,
   getAppPref,
   playFanfare,
+  playMistakeMelody,
   saveAppPref,
   showConfettiLayer,
 } from '../../utils/portalCore';
@@ -38,6 +39,16 @@ const CHOICES: AnsKey[] = ['i', 'y', 'í', 'ý'];
 const LENGTHS = [5, 10, 15];
 
 export const VYJM_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.11.2',
+    date: '2027-01-01',
+    changes: [
+      'Doplněna chybějící písmena před podtržítkem (_) v nápovědných větách u 21 slov po B a L (např. b_t, b_dlí, b_tva, b_č, l_t, ul_ce).',
+      'Opravena délka i/í a y/ý u slov rozbitý (krátké i), neslýchaný (dlouhé ý), kopýtka (dlouhé ý) a jazýček (dlouhé ý) a upravena věta u slova hmyzí.',
+      'Dublety milion/milión, vízum/vizum a vitamin/vitamín nahrazeny jednoznačnými slovy mince, vítr a vidlička.',
+      'Automatický audit (npm run audit) rozšířen o kontrolu písmen před podtržítkem ve větě i o kontrolu rozporů i/y/í/ý mezi odpovědí a nápovědou.',
+    ],
+  },
   {
     version: 'v1.11.1',
     date: '2026-12-29',
@@ -324,6 +335,8 @@ export function VyjmenovanaSlovaApp({
         playFanfare();
         showConfettiLayer();
         setShowFanfareBanner(true);
+      } else if (results.length > 0) {
+        playMistakeMelody();
       }
     }
   }, [answered, finished, index, queue.length, results]);

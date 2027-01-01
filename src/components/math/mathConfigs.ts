@@ -895,6 +895,15 @@ export const ARITHMETIC_DRILL_CONFIGS: Record<string, ArithmeticDrillConfig> = {
     kind: 'add_sub',
     changelog: [
       {
+        version: 'v1.3.0',
+        date: '2027-01-01',
+        changes: [
+          'Druhý sčítanec i menšitel jsou nyní vždy z výběru čísel (při volbě „Vše“ z rozsahu 0–10; při částečném výběru z vybraných tlačítek včetně 10 a vždy s čísly 1, 2, 3).',
+          'První sčítanec i menšenec se neomezují filtrem čísel a generují se v celém rozsahu do zvoleného maxima (výsledek zůstává 0 až Max).',
+          'Doplněna srozumitelnější nápověda pro přičítání/odečítání nuly a přechod přes desítku při odečítání.',
+        ],
+      },
+      {
         version: 'v1.2.0',
         date: '2026-12-26',
         changes: [
@@ -971,6 +980,15 @@ export const ARITHMETIC_DRILL_CONFIGS: Record<string, ArithmeticDrillConfig> = {
     title: '✖️ Násobení a dělení',
     kind: 'mul_div',
     changelog: [
+      {
+        version: 'v1.2.0',
+        date: '2027-01-01',
+        changes: [
+          'Cvičení přesunuto ze 4. ročníku do 3. ročníku.',
+          'V režimu „Vše“ se u násobení generuje malá násobilka včetně 0 (0–10); u dělení jsou dělitel i výsledek (a tím i dělenec) vždy z 1–10 bez nuly. Při částečném výběru se používají pouze vybraná čísla (+ vždy 1, 2, 3) pro oba činitele i pro dělitele a výsledek dělení.',
+          'Doplněna nápověda pro násobení nulou a závěrečná melodie značící chybu, pokud test není bez chyby.',
+        ],
+      },
       {
         version: 'v1.1.0',
         date: '2026-12-26',

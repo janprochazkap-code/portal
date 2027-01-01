@@ -35,6 +35,13 @@ for (const w of vwWords) {
   );
   const blanks = (w.sentence.match(/_/g) || []).length;
   assert(blanks === 1, `Expected 1 blank in sentence "${w.sentence}" (${full}), got ${blanks}`);
+  if (w.before.length > 0) {
+    const escapedBefore = w.before.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    assert(
+      new RegExp(`${escapedBefore}_`, 'i').test(w.sentence),
+      `Missing prefix "${w.before}" before "_" in vyjmenovanaWords sentence: "${w.sentence}" (${full})`
+    );
+  }
   if (full.length >= 3) {
     assert(
       !w.sentence.toLowerCase().includes(full.toLowerCase()),
@@ -50,6 +57,21 @@ for (const w of vwWords) {
       notMatch[1].toLowerCase() === full.toLowerCase(),
       `Hint word "${notMatch[1]}" != full word "${full}" in vyjmenovanaWords`
     );
+  }
+  const quotedWords = [...w.hint.matchAll(/„([^“]+)“/g)].map((qm) => qm[1].toLowerCase());
+  const stripIY = (x) =>
+    x
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[iy]/g, '?');
+  const fullKey = stripIY(full.toLowerCase());
+  for (const qw of quotedWords) {
+    if (qw.length === full.length && stripIY(qw) === fullKey && qw !== full.toLowerCase()) {
+      assert(
+        quotedWords.includes(full.toLowerCase()),
+        `Hint quotes "${qw}" conflicting with answer "${full}" in vyjmenovanaWords: ${w.hint}`
+      );
+    }
   }
 }
 console.log(`OK: vyjmenovanaWords.ts (${vwWords.length} položek)`);

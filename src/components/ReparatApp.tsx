@@ -3,6 +3,7 @@ import {
   ChangelogEntry,
   PortalMistake,
   playFanfare,
+  playMistakeMelody,
   showConfettiLayer,
 } from '../utils/portalCore';
 import { AnalogClock, normalizeTime } from './math/ClockTimeApp';
@@ -165,6 +166,8 @@ export function ReparatApp({
         playFanfare();
         showConfettiLayer();
         setShowFanfareBanner(true);
+      } else if (queue.length > 0) {
+        playMistakeMelody();
       }
     }
   }, [stage, index, queue.length, stillWrongCount]);

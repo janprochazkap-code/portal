@@ -3,6 +3,7 @@ import { KRAJE_DATA, OKRESY_DATA, RegionPair } from '../../data/geoData';
 import {
   getAppPref,
   playFanfare,
+  playMistakeMelody,
   saveAppPref,
   showConfettiLayer,
 } from '../../utils/portalCore';
@@ -286,6 +287,8 @@ export function RegionMatchApp({
         playFanfare();
         showConfettiLayer();
         setShowFanfareBanner(true);
+      } else if (results.length > 0) {
+        playMistakeMelody();
       }
     }
   }, [answered, finished, index, queue, cfg.data, mode, results]);

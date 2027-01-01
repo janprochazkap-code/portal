@@ -8,6 +8,7 @@ import {
   ChangelogEntry,
   getAppPref,
   playFanfare,
+  playMistakeMelody,
   saveAppPref,
   showConfettiLayer,
 } from '../../utils/portalCore';
@@ -183,6 +184,8 @@ export function SpellingTrainerApp({
         playFanfare();
         showConfettiLayer();
         setShowFanfareBanner(true);
+      } else if (results.length > 0) {
+        playMistakeMelody();
       }
     }
   }, [answered, finished, index, queue.length, results]);

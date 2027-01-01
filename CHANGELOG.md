@@ -4,6 +4,19 @@ Všechny významné změny této aplikace jsou vedeny v souladu s historií verz
 
 Poslední aktualizace právních informací: **31. 12. 2026**
 
+## v1.8.6 — 2027-01-01
+- Násobení a dělení: cvičení přesunuto ze 4. ročníku do 3. ročníku.
+- Násobení a dělení: v režimu „Vše“ se u násobení generuje malá násobilka včetně nuly (0–10), u dělení se nula nepoužívá ani jako dělenec, ani jako dělitel (1–10). Při částečném výběru jsou oba činitelé i dělitel s výsledkem dělení vždy jen ze zaškrtnutých čísel (+ vždy 1, 2, 3).
+- Po dokončení jakéhokoli cvičení (včetně Reparátu) s alespoň jednou chybou zazní místo fanfáry nová jemná melodie značící chybu (respektuje ztlumení zvuku).
+
+## v1.8.5 — 2027-01-01
+- Sčítání a odčítání: druhý sčítanec i menšitel se nyní řídí filtrem čísel (při „Vše“ rozsah 0–10, při částečném výběru vybraná čísla včetně 10 + vždy 1, 2, 3). První číslo není filtrem omezeno a výsledek zůstává v rozsahu 0 až zvolené Max.
+
+## v1.8.4 — 2027-01-01
+- Vyjmenovaná slova: doplněna chybějící písmena před podtržítkem (`_`) v 21 nápovědných větách po B a L (např. `b_t`, `b_dlí`, `b_tva`, `b_č`, `l_t`, `ul_ce`).
+- Vyjmenovaná slova: opravena délka i/í a y/ý u slov `rozbitý`, `neslýchaný`, `kopýtka` a `jazýček`, opravena věta u `hmyzí` a dublety `milion`/`vízum`/`vitamin` nahrazeny jednoznačnými slovy `mince`, `vítr` a `vidlička`.
+- Rozšířen automatický audit (`npm run audit`) o kontrolu přítomnosti písmen před podtržítkem ve větě a o zachycení rozporů i/y/í/ý mezi odpovědí a nápovědou.
+
 ## v1.8.3 — 2026-12-31
 - Přidána jednotná právní patička (`LegalFooter`) se záložkovým oknem (Autor, GDPR, AI, Cookies & data, Podmínky, Licence, Přístupnost, Changelog) napříč všemi obrazovkami, cvičeními i mobilním zobrazením.
 - V sekci Cookies & data doplněn přesný přehled položek v `localStorage` (`skolni_portal_data_v1`), jejich velikost a bezpečné dvoukrokové smazání bez `window.alert`.

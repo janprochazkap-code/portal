@@ -3,6 +3,7 @@ import {
   ChangelogEntry,
   getAppPref,
   playFanfare,
+  playMistakeMelody,
   saveAppPref,
   showConfettiLayer,
 } from '../../utils/portalCore';
@@ -343,6 +344,8 @@ export function ClockTimeApp({
           playFanfare();
           showConfettiLayer();
           setShowFanfareBanner(true);
+        } else if (results.length > 0) {
+          playMistakeMelody();
         }
       }
     }

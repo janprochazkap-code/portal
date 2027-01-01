@@ -135,6 +135,31 @@ export const DAILY_TASK_GOAL = 5;
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v1.8.6',
+    date: '2027-01-01',
+    changes: [
+      'Násobení a dělení: cvičení přesunuto ze 4. ročníku do 3. ročníku.',
+      'Násobení a dělení: v režimu „Vše“ se u násobení generuje malá násobilka včetně nuly (0–10), u dělení se nula nepoužívá ani jako dělenec, ani jako dělitel (1–10). Při částečném výběru jsou oba činitelé i dělitel s výsledkem dělení vždy jen ze zaškrtnutých čísel (+ vždy 1, 2, 3).',
+      'Po dokončení jakéhokoli cvičení (včetně Reparátu) s alespoň jednou chybou zazní místo fanfáry nová jemná melodie značící chybu (respektuje ztlumení zvuku).',
+    ],
+  },
+  {
+    version: 'v1.8.5',
+    date: '2027-01-01',
+    changes: [
+      'Sčítání a odčítání: druhý sčítanec i menšitel se nyní řídí filtrem čísel (při „Vše“ rozsah 0–10, při částečném výběru vybraná čísla včetně 10 + vždy 1, 2, 3). První číslo není filtrem omezeno a výsledek zůstává v rozsahu 0 až zvolené Max.',
+    ],
+  },
+  {
+    version: 'v1.8.4',
+    date: '2027-01-01',
+    changes: [
+      'Vyjmenovaná slova: doplněna chybějící písmena před podtržítkem (_) v 21 nápovědných větách po B a L (např. b_t, b_dlí, b_tva, b_č, l_t, ul_ce).',
+      'Vyjmenovaná slova: opravena délka i/í a y/ý u slov rozbitý, neslýchaný, kopýtka a jazýček, opravena věta u hmyzí a dublety milion/vízum/vitamin nahrazeny jednoznačnými slovy mince, vítr a vidlička.',
+      'Rozšířen automatický audit (npm run audit) o kontrolu přítomnosti písmen před podtržítkem ve větě a o zachycení rozporů i/y/í/ý mezi odpovědí a nápovědou.',
+    ],
+  },
+  {
     version: 'v1.8.3',
     date: '2026-12-31',
     changes: [
@@ -569,7 +594,7 @@ export const APPS: PortalAppItem[] = [
   { id: 'math_zlomky', subject: 'matematika', grade: '7', title: '🍕 Zlomky', desc: 'Operace a smíšená čísla.', url: 'apps/matematika/zlomky.html', ready: true },
   { id: 'math_porovnani_zlomku', subject: 'matematika', grade: '7', title: '⚖️ Porovnávání zlomků', desc: 'Znaménka <, >, = a převody.', url: 'apps/matematika/porovnavani-zlomku.html', ready: true },
   { id: 'math_procenta', subject: 'matematika', grade: '7', title: '💯 Procenta a zlomky', desc: 'Procento z čísla a převody.', url: 'apps/matematika/procenta.html', ready: true },
-  { id: 'math_nasobeni_deleni', subject: 'matematika', grade: '4', title: '✖️ Násobení a dělení', desc: 'Procvičování × a ÷.', url: 'apps/matematika/nasobeni-deleni.html', ready: true },
+  { id: 'math_nasobeni_deleni', subject: 'matematika', grade: '3', title: '✖️ Násobení a dělení', desc: 'Procvičování × a ÷.', url: 'apps/matematika/nasobeni-deleni.html', ready: true },
   { id: 'math_scitani', subject: 'matematika', grade: '3', title: '➕ Sčítání a odčítání', desc: 'Procvičování + a −.', url: 'apps/matematika/scitani.html', ready: true },
   { id: 'math_poradi_operaci', subject: 'matematika', grade: '4', title: '🧮 Pořadí operací', desc: 'Přednost operací a závorek.', url: 'apps/matematika/poradi-operaci.html', ready: true },
   { id: 'math_zaokrouhlovani', subject: 'matematika', grade: '4', title: '🔢 Zaokrouhlování čísel', desc: 'Celá i desetinná čísla.', url: 'apps/matematika/zaokrouhlovani.html', ready: true },
@@ -1578,6 +1603,31 @@ export const playFanfare = () => {
     { freq: 1567.98, start: 1.5, dur: 0.88, gain: 0.13, type: 'triangle' },
   ];
   playFanfareSequence(notes, 2.35, 1400, 4800, 0.75, 2200, 0.85);
+};
+
+export const playMistakeMelody = () => {
+  if (isSoundMuted()) return;
+  if (Date.now() < fanfareBusyUntil) return;
+  // Výraznější sestupný motiv (G4 → F#4 → F4 → E moll) s plným basem a žesťovým témbrem
+  const notes: FanfareNote[] = [
+    // 1. krok: G4 + G3
+    { freq: 392.0, start: 0.0, dur: 0.25, gain: 0.2, type: 'sawtooth' },
+    { freq: 196.0, start: 0.0, dur: 0.25, gain: 0.2, type: 'triangle' },
+    { freq: 493.88, start: 0.0, dur: 0.22, gain: 0.1, type: 'triangle' },
+    // 2. krok: F#4 + F#3
+    { freq: 369.99, start: 0.26, dur: 0.25, gain: 0.2, type: 'sawtooth' },
+    { freq: 185.0, start: 0.26, dur: 0.25, gain: 0.2, type: 'triangle' },
+    // 3. krok: F4 + F3
+    { freq: 349.23, start: 0.52, dur: 0.25, gain: 0.2, type: 'sawtooth' },
+    { freq: 174.61, start: 0.52, dur: 0.25, gain: 0.2, type: 'triangle' },
+    // 4. závěr: plný molový akord E moll (E2 + E3 + G3 + B3 + E4)
+    { freq: 82.41, start: 0.78, dur: 0.95, gain: 0.18, type: 'triangle' },
+    { freq: 164.81, start: 0.78, dur: 0.95, gain: 0.22, type: 'triangle' },
+    { freq: 196.0, start: 0.78, dur: 0.92, gain: 0.13, type: 'triangle' },
+    { freq: 246.94, start: 0.78, dur: 0.92, gain: 0.13, type: 'sawtooth' },
+    { freq: 329.63, start: 0.78, dur: 0.95, gain: 0.22, type: 'sawtooth' },
+  ];
+  playFanfareSequence(notes, 1.8, 1500, 2600, 0.45, 950, 0.9);
 };
 
 export const playDailyFanfare = () => {

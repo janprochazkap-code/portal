@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   getAppPref,
   playFanfare,
+  playMistakeMelody,
   saveAppPref,
   showConfettiLayer,
 } from '../../utils/portalCore';
@@ -49,17 +50,32 @@ const LENGTH_OPTIONS = [5, 10, 15];
 
 function getDrillHint(q: DrillQuestion): string {
   if (q.op === 'add') {
+    if (q.b === 0) return 'Přičtením nuly se číslo nezmění.';
     const unitsB = q.b % 10;
     const toTen = 10 - (q.a % 10);
     if (unitsB > 0 && q.a % 10 !== 0 && unitsB > toTen) {
       return `Přes desítku: od ${q.a} do nejbližší desítky chybí ${toTen}. Nejdřív doplň desítku a pak přičti zbytek.`;
     }
+    if (q.b <= 10) {
+      return `Přičti ${q.b} k číslu ${q.a} (můžeš si číslo ${q.b} rozložit na menší části).`;
+    }
     return `Rozlož druhé číslo (${q.b}) na desítky a jednotky a přičítej postupně.`;
   }
   if (q.op === 'sub') {
+    if (q.b === 0) return 'Odečtením nuly se číslo nezmění.';
+    if (q.b <= 10) {
+      const unitsA = q.a % 10;
+      if (unitsA > 0 && q.b > unitsA) {
+        return `Přes desítku: nejdřív odečti ${unitsA} do desítky (${q.a - unitsA}) a pak odečti zbytek (${q.b - unitsA}).`;
+      }
+      return `Odečti ${q.b} od čísla ${q.a}, nebo si pomoz připočítáním od ${q.b} do ${q.a}.`;
+    }
     return `Rozlož odčítané číslo (${q.b}) na desítky a jednotky, nebo si pomoz připočítáním od ${q.b} do ${q.a}.`;
   }
   if (q.op === 'mul') {
+    if (q.a === 0 || q.b === 0) {
+      return 'Násobením nulou je výsledek vždy 0.';
+    }
     if (q.b === 9 || q.a === 9) {
       const other = q.b === 9 ? q.a : q.b;
       return `Trik pro násobení 9: vynásob ${other} × 10 a jednou ${other} odečti.`;
@@ -90,78 +106,43 @@ function buildQueue(
   for (let i = 0; i < sessionLength; i += 1) {
     if (kind === 'add_sub') {
       const op = Math.random() < 0.5 ? 'add' : 'sub';
-      if (allMode) {
-        if (op === 'add') {
-          const a = randInt(0, maxRes);
-          const b = randInt(0, maxRes - a);
-          queue.push({ op, symbol: '+', a, b, ans: a + b });
-        } else {
-          const a = randInt(0, maxRes);
-          const b = randInt(0, a);
-          queue.push({ op, symbol: '−', a, b, ans: a - b });
-        }
+      const rawBPool = allMode ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : tables;
+      const bPool = rawBPool.filter((n) => n <= maxRes);
+      const bCandidates = bPool.length ? bPool : [0];
+      const b = bCandidates[randInt(0, bCandidates.length - 1)];
+      if (op === 'add') {
+        const a = randInt(0, maxRes - b);
+        queue.push({ op, symbol: '+', a, b, ans: a + b });
       } else {
-        const pool = tables.filter((n) => n <= maxRes);
-        const candidates = pool.length ? pool : tables;
-        let a = candidates[randInt(0, candidates.length - 1)];
-        let b = candidates[randInt(0, candidates.length - 1)];
-        if (op === 'add') {
-          if (a + b > maxRes) {
-            const smaller = candidates.filter((n) => n <= Math.max(0, maxRes - a));
-            if (smaller.length) {
-              b = smaller[randInt(0, smaller.length - 1)];
-            } else {
-              a = Math.min(a, maxRes);
-              b = 0;
-            }
-          }
-          queue.push({ op, symbol: '+', a, b, ans: a + b });
-        } else {
-          if (b > a) [a, b] = [b, a];
-          queue.push({ op, symbol: '−', a, b, ans: Math.max(0, a - b) });
-        }
+        const a = randInt(b, maxRes);
+        queue.push({ op, symbol: '−', a, b, ans: a - b });
       }
     } else {
       const op = Math.random() < 0.5 ? 'mul' : 'div';
-      if (allMode) {
-        if (op === 'mul') {
-          const maxFactor = Math.max(1, Math.min(20, Math.floor(Math.sqrt(maxRes))));
-          const a = randInt(1, maxFactor);
-          const maxB = Math.max(1, Math.min(20, Math.floor(maxRes / a)));
-          const b = randInt(1, maxB);
-          queue.push({ op, symbol: '×', a, b, ans: a * b });
-        } else {
-          const b = randInt(1, Math.max(1, Math.min(12, maxRes)));
-          const maxQ = Math.max(1, Math.floor(maxRes / b));
-          const ans = randInt(1, Math.min(20, maxQ));
-          const a = b * ans;
-          queue.push({ op, symbol: '÷', a, b, ans });
+      const basePool = allMode ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : tables;
+      const validPairs: [number, number][] = [];
+      if (op === 'mul') {
+        for (const a of basePool) {
+          for (const b of basePool) {
+            if (a * b <= maxRes) validPairs.push([a, b]);
+          }
         }
+        const [a, b] = validPairs.length
+          ? validPairs[randInt(0, validPairs.length - 1)]
+          : [1, 1];
+        queue.push({ op, symbol: '×', a, b, ans: a * b });
       } else {
-        const pool = tables.filter((n) => n > 0 && n <= maxRes);
-        const candidates = pool.length ? pool : FALLBACK_TABLES;
-        const b = candidates[randInt(0, candidates.length - 1)];
-        const maxQ = Math.max(1, Math.floor(maxRes / b));
-        if (op === 'mul') {
-          const validA = candidates.filter((n) => n * b <= maxRes);
-          const fallbackA = FALLBACK_TABLES.filter((n) => n * b <= maxRes);
-          const a = validA.length
-            ? validA[randInt(0, validA.length - 1)]
-            : fallbackA.length
-              ? fallbackA[randInt(0, fallbackA.length - 1)]
-              : randInt(1, maxQ);
-          queue.push({ op, symbol: '×', a, b, ans: a * b });
-        } else {
-          const validAns = candidates.filter((n) => n * b <= maxRes);
-          const fallbackAns = FALLBACK_TABLES.filter((n) => n * b <= maxRes);
-          const ans = validAns.length
-            ? validAns[randInt(0, validAns.length - 1)]
-            : fallbackAns.length
-              ? fallbackAns[randInt(0, fallbackAns.length - 1)]
-              : randInt(1, maxQ);
-          const a = b * ans;
-          queue.push({ op, symbol: '÷', a, b, ans });
+        const divPool = basePool.filter((n) => n > 0 && n <= maxRes);
+        const divisors = divPool.length ? divPool : [1];
+        for (const b of divisors) {
+          for (const ans of divisors) {
+            if (b * ans <= maxRes) validPairs.push([b, ans]);
+          }
         }
+        const [b, ans] = validPairs.length
+          ? validPairs[randInt(0, validPairs.length - 1)]
+          : [1, 1];
+        queue.push({ op, symbol: '÷', a: b * ans, b, ans });
       }
     }
   }
@@ -277,6 +258,8 @@ export function ArithmeticDrillApp({
           playFanfare();
           showConfettiLayer();
           setShowFanfareBanner(true);
+        } else if (results.length > 0) {
+          playMistakeMelody();
         }
       }
       return;
@@ -494,7 +477,13 @@ export function ArithmeticDrillApp({
                   {showHint ? 'Skrýt nápovědu' : 'Nápověda'}
                 </button>
                 <div className="selected-info">
-                  {allSelected ? '(vybráno vše)' : `(vybráno: ${combinedLabel})`}
+                  {config.kind === 'add_sub'
+                    ? allSelected
+                      ? '(druhé číslo: 0–10)'
+                      : `(druhé číslo: ${combinedLabel})`
+                    : allSelected
+                      ? '(vybráno: 0–10)'
+                      : `(vybráno: ${combinedLabel})`}
                 </div>
               </div>
 
